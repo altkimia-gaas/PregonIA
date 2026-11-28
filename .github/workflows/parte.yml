@@ -1,0 +1,42 @@
+# Parte diario por correo (lunes a viernes, 07:30 hora de Chile). Arma el resumen con la misma lógica de la app y lo envía con Resend.
+# Requiere en GitHub (Settings › Secrets and variables › Actions):
+#   secreto RESEND_API_KEY; variables PARTE_DESTINATARIOS (correos separados por coma) y PARTE_REMITENTE (ej. PregonIA <parte@pregonia.cl>).
+# GitHub puede demorar las tareas programadas; si hace falta puntualidad, dispararlo desde el programador de Supabase (repository_dispatch «parte-diario»).
+name: Parte diario
+on:
+  schedule:
+    - cron: "30 10 * * 1-5"   # 07:30 en horario de verano de Chile (UTC-3); en invierno (UTC-4) llega 06:30: pasar a "30 11 * * 1-5"
+  repository_dispatch:
+    types: [parte-diario]
+  workflow_dispatch:
+    inputs:
+      sin_enviar:
+        description: "Solo generar, sin enviar"
+        type: boolean
+        default: false
+concurrency:
+  group: parte
+  cancel-in-progress: false
+jobs:
+  parte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Armar y enviar el parte
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          PARTE_DESTINATARIOS: ${{ vars.PARTE_DESTINATARIOS }}
+          PARTE_REMITENTE: ${{ vars.PARTE_REMITENTE }}
+          PARTE_COMUNA: ${{ vars.PARTE_COMUNA }}
+        run: |
+          if [ "${{ inputs.sin_enviar }}" = "true" ]; then node scripts/parte.cjs --vista parte.html --sin-enviar; else node scripts/parte.cjs --vista parte.html; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parte
+          path: parte.html
+          if-no-files-found: ignore
