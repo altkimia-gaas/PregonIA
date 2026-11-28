@@ -27,9 +27,17 @@ function cargarApp() {
 async function leerNotas() {
   const f = arg("archivo");
   if (f && f !== true) return JSON.parse(fs.readFileSync(f, "utf8"));
-  const r = await fetch(`${URL_BASE}/api/noticias?comuna=${encodeURIComponent(COMUNA)}&dias=30`, { headers: { accept: "application/json" } });
-  if (!r.ok) throw new Error("La lectura de noticias respondió HTTP " + r.status);
-  return r.json();
+  let ultimo = "";
+  for (let i = 1; i <= 4; i++) {  // la lectura de medios es lenta y a veces agota el tiempo: se reintenta con espera creciente
+    try {
+      const r = await fetch(`${URL_BASE}/api/noticias?comuna=${encodeURIComponent(COMUNA)}&dias=30`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(120000) });
+      if (r.ok) return r.json();
+      ultimo = "HTTP " + r.status;
+    } catch (e) { ultimo = e.message || String(e); }
+    console.log(`Lectura de noticias, intento ${i}/4 sin éxito (${ultimo})`);
+    if (i < 4) await new Promise(ok => setTimeout(ok, i * 20000));
+  }
+  throw new Error("La lectura de noticias falló tras 4 intentos: " + ultimo);
 }
 
 const SUELTAS = new Set(["casablanca", "colegio", "durante", "jornada", "representantes", "alcalde", "municipalidad", "través", "dirigida", "gremio"]);
