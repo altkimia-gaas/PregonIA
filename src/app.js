@@ -321,8 +321,12 @@ function vInicio(){
     // La nota de apoyo comparte tema y al menos una palabra clave concreta con la crítica (no basta el mismo tema amplio).
     const claves = id => new Set([...(m.temas.get(id).found || [])].map(norm).filter(t => !GENERICAS.has(t)));
     // Además, misma área (educación con educación): una palabra compartida como «colegio» no vuelve útil una nota deportiva para responder una carta gremial.
+    // Afinidad de fondo: comparten al menos dos palabras propias del hecho en el titular (no vale «colegio» ni «Casablanca» solos).
+    const SUELTAS = new Set(["casablanca","colegio","escuela","liceo","comuna","comunal","municipal","municipalidad","alcalde","alcaldia","region","regional","medios","durante","jornada","representantes","parte","entre","sobre","desde","hasta","tambien","donde","cuando","hacia","nuestra","nuestro"].map(norm));
+    const pal = t => new Set(norm(t).split(/[^a-z0-9]+/).filter(w => w.length >= 6 && !SUELTAS.has(w)));
+    const afinTitulo = (a, b) => { const A = pal(a.lead.t); let n = 0; pal(b.lead.t).forEach(w => { if (A.has(w)) n++; }); return n >= 2; };
     const kM = categoriaDe(m).k, mismaArea = x => { const k = categoriaDe(x).k; return kM === "otros" || k === "otros" || k === kM; };
-    const d = ms30.filter(x => x.tono === "pos" && x.g !== m.g && !usadas.has(x.g) && mismaArea(x) && ids.some(id => x.temas.has(id) && [...x.temas.get(id).found].some(f => claves(id).has(norm(f))))).sort((a, b) => b.last - a.last)[0];
+    const d = ms30.filter(x => x.tono === "pos" && x.g !== m.g && !usadas.has(x.g) && mismaArea(x) && afinTitulo(m, x) && ids.some(id => x.temas.has(id) && [...x.temas.get(id).found].some(f => claves(id).has(norm(f))))).sort((a, b) => b.last - a.last)[0];
     if (d) usadas.add(d.g); return d || null; };
   // Informar: hechos graves recientes (emergencias sin crítica a la cuenta). No se defienden: se informa qué pasa y qué se hace.
   const graves = ms.filter(m => m.grave && NOW - m.last < 2 * DAY && !usadas.has(m.g)).sort((a, b) => riesgo(b) - riesgo(a)).slice(0, 2);
