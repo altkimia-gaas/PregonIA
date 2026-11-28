@@ -37,8 +37,8 @@ function armar(run, j) {
   return JSON.parse(run(`(() => {
     const c = cuenta(), fila = m => { const f = fichaDe(m); return {t: m.lead.t, medio: medioN(m.lead), hace: ago(m.last), medios: m.notas.length, tono: m.tono, prio: f.prio, area: areaDe(m) || "", url: m.lead.url || ""}; };
     const crit = pendientes(c).slice().sort((a, b) => (fichaDe(a).prio === "P1" ? 0 : 1) - (fichaDe(b).prio === "P1" ? 0 : 1) || b.last - a.last).slice(0, 5).map(fila);
-    const dia = sobreCuenta(menciones(c, 1), c).filter(m => m.tono !== "cri").slice(0, 6).map(fila);
-    const pos = sobreCuenta(menciones(c, 2), c).filter(m => m.tono === "pos").slice(0, 3).map(fila);
+    const posM = sobreCuenta(menciones(c, 2), c).filter(m => m.tono === "pos").slice(0, 3), enPos = new Set(posM.map(m => m.g));
+    const dia = sobreCuenta(menciones(c, 1), c).filter(m => m.tono !== "cri" && !enPos.has(m.g)).slice(0, 6).map(fila), pos = posM.map(fila);
     const graves = menciones(c, 2).filter(m => m.grave && NOW - m.last < 2 * DAY).slice(0, 3).map(fila);
     return JSON.stringify({crit, dia, pos, graves, vencidas: pendientesViejas(c).length, generado: ${JSON.stringify(j.generado || null)}});
   })()`));
