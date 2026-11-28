@@ -320,7 +320,9 @@ function vInicio(){
   const datoDe = m => { const ids = [...m.temas.values()].filter(x => x.tema.origen !== "Núcleo").map(x => x.tema.id); if (!ids.length) return null;
     // La nota de apoyo comparte tema y al menos una palabra clave concreta con la crítica (no basta el mismo tema amplio).
     const claves = id => new Set([...(m.temas.get(id).found || [])].map(norm).filter(t => !GENERICAS.has(t)));
-    const d = ms30.filter(x => x.tono === "pos" && x.g !== m.g && !usadas.has(x.g) && ids.some(id => x.temas.has(id) && [...x.temas.get(id).found].some(f => claves(id).has(norm(f))))).sort((a, b) => b.last - a.last)[0];
+    // Además, misma área (educación con educación): una palabra compartida como «colegio» no vuelve útil una nota deportiva para responder una carta gremial.
+    const kM = categoriaDe(m).k, mismaArea = x => { const k = categoriaDe(x).k; return kM === "otros" || k === "otros" || k === kM; };
+    const d = ms30.filter(x => x.tono === "pos" && x.g !== m.g && !usadas.has(x.g) && mismaArea(x) && ids.some(id => x.temas.has(id) && [...x.temas.get(id).found].some(f => claves(id).has(norm(f))))).sort((a, b) => b.last - a.last)[0];
     if (d) usadas.add(d.g); return d || null; };
   // Informar: hechos graves recientes (emergencias sin crítica a la cuenta). No se defienden: se informa qué pasa y qué se hace.
   const graves = ms.filter(m => m.grave && NOW - m.last < 2 * DAY && !usadas.has(m.g)).sort((a, b) => riesgo(b) - riesgo(a)).slice(0, 2);
