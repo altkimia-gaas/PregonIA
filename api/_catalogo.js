@@ -1739,5 +1739,15 @@ export const CATALOGO = [
 "url": "https://www.aguasantofagasta.cl/",
 "estado": "listo",
 "region": "II"
+},
+{
+"id": 426,
+"nombre": "Agenda Regional (agendaregional.cl)",
+"ambito": "regional",
+"comuna": "",
+"metodo": "facebook",
+"url": "https://www.facebook.com/agendaregional",
+"estado": "captura_asistida",
+"region": "V"
 }
 ];

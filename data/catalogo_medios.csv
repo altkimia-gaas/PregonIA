@@ -173,3 +173,4 @@ id,nombre,ambito,provincia,comuna,tipo,nivel,metodo,url_lectura,estado,observaci
 423,Universidad de Antofagasta,institucional,,,Fuente institucional,C,google_news,https://www.uantof.cl/,listo,Por dominio en Google News,II
 424,Universidad Católica del Norte,institucional,,,Fuente institucional,C,google_news,https://www.ucn.cl/,listo,Por dominio en Google News,II
 425,Aguas Antofagasta,institucional,,,Fuente institucional,C,google_news,https://www.aguasantofagasta.cl/,listo,Sanitaria de la región: cortes y obras; por dominio en Google News,II
+426,Agenda Regional (agendaregional.cl),regional,,,Medio digital,C,facebook,https://www.facebook.com/agendaregional,captura_asistida,"Solo Facebook; portal de espectáculo, turismo y tendencias de la región de Valparaíso (agendaregional.cl). No confundir con Agenda Regional de Casablanca (id 102)",V
