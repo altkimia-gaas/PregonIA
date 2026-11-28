@@ -1007,7 +1007,7 @@ export const CATALOGO = [
 "comuna": "Casablanca",
 "metodo": "facebook",
 "url": "https://www.facebook.com/31tv.cl",
-"estado": "captura_asistida",
+"estado": "retirado",
 "region": "V"
 },
 {
@@ -1037,7 +1037,7 @@ export const CATALOGO = [
 "comuna": "San Antonio",
 "metodo": "facebook",
 "url": "https://www.facebook.com/canal2tvsanantonio",
-"estado": "red",
+"estado": "retirado",
 "region": "V"
 },
 {
@@ -1087,7 +1087,7 @@ export const CATALOGO = [
 "comuna": "Casablanca",
 "metodo": "facebook",
 "url": "https://www.facebook.com/radioquintay92.7",
-"estado": "red",
+"estado": "retirado",
 "region": "V"
 },
 {
