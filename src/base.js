@@ -14,3 +14,5 @@ const norm = s => (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt = n => Number(n).toLocaleString("es-CL");
 const clp = n => "$" + fmt(n);
+/* Titulares que vienen de la dirección web (todo en minúscula y sin tildes): al menos empiezan con mayúscula. */
+const tituloLegible = t => { const s = String(t || "").trim(); return s.split(" ").length >= 3 && s.slice(1) === s.slice(1).toLowerCase() && !/[áéíóúüñ¿¡,:;.!?]/.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : String(t || ""); };

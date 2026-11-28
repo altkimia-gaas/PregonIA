@@ -96,7 +96,7 @@ function efectoResp(m){
   return {k: cri ? "sigue" : "baja", txt: `siguió con ${post.length} ${post.length === 1 ? "nota" : "notas"} en ${medios} ${medios === 1 ? "medio" : "medios"} en las 24 h siguientes` + (cri ? ` (${cri} ${cri === 1 ? "crítica" : "críticas"})` : ", ninguna crítica")};
 }
 /* Decidir no responder también es atender una crítica (no amplificarla, resolverla directo, no corresponde): queda registrado con su motivo. */
-const NO_RESP = {amplifica: "Responder la amplificaría", directo: "Se resolvió directo con el medio o los vecinos", noCorresponde: "No nos corresponde responder"};
+const NO_RESP = {amplifica: "Responder la amplificaría", directo: "Se resolvió directo con el medio o los vecinos", noCorresponde: "No nos corresponde responder", paso: "Ya pasó el momento de responder"};
 const noResp = g => (S.noResp || {})[S.org + ":" + g] || null;
 const atendida = g => respondida(g) || !!noResp(g);
 const noRespHtml = m => `<details class="nr"><summary>No responder</summary><div class="nr-ops">${Object.entries(NO_RESP).map(([k, t]) => `<button class="btn sm ghost" type="button" data-act="no-resp" data-g="${m.g}" data-k="${k}">${t}</button>`).join("")}</div></details>`;
@@ -136,6 +136,16 @@ function menciones(c = cuenta(), dias = 30){
       g.temas.set(t.id, prev);
     });
   });
+  // El mismo titular publicado dos veces (misma gacetilla con otro enlace, o el mismo medio repetido) es un solo hecho.
+  const porTit = new Map();
+  [...grupos.values()].forEach(g => {
+    const k = norm((g.notas[0] && g.notas[0].t) || "").replace(/[^a-z0-9 ]/g, "").slice(0, 80);
+    if (k.length < 25) return;
+    const prev = porTit.get(k); if (!prev) { porTit.set(k, g); return; }
+    g.notas.forEach(n => { if (!prev.notas.includes(n) && !prev.notas.some(x => x.m === n.m)) prev.notas.push(n); });
+    g.temas.forEach((v, id) => { const p = prev.temas.get(id); if (!p) prev.temas.set(id, v); else { v.found.forEach(f => p.found.add(f)); p.enTitulo = p.enTitulo || v.enTitulo; } });
+    grupos.delete(g.g);
+  });
   return [...grupos.values()].map(g => {
     g.notas.sort((a,b) => a.ts - b.ts);
     const lead = g.notas.slice().sort((a,b) => PESO[MED[b.m].l] - PESO[MED[a.m].l] || a.ts - b.ts)[0];
@@ -149,7 +159,12 @@ function metricas(ms){
   return {vol, pos, neu, cri, neto: vol ? Math.round((pos - cri) / vol * 100) : 0, alcance: ms.reduce((s,m) => s + m.alcance, 0)};
 }
 /* Pendientes: todo lo que exige respuesta y nadie decidió, de los últimos 30 días. Una crisis sin decisión no caduca a los 7 días. */
-const pendientes = (c = cuenta()) => sobreCuenta(menciones(c, 30), c).filter(m => exigeRespuesta(m, c) && !atendida(m.g));
+const PEND_DIAS = 7, esVieja = m => NOW - m.last > PEND_DIAS * DAY;
+const pendientesTodas = (c = cuenta()) => sobreCuenta(menciones(c, 30), c).filter(m => exigeRespuesta(m, c) && !atendida(m.g));
+/* La cola de trabajo son los temas con novedades en los últimos 7 días. Lo que lleva más tiempo sin decisión no desaparece: queda en un aviso
+   aparte («N temas vencidos») que se cierra de una vez, con deshacer, y mientras tanto sigue contando en «Críticas atendidas». */
+const pendientes = (c = cuenta()) => pendientesTodas(c).filter(m => !esVieja(m));
+const pendientesViejas = (c = cuenta()) => pendientesTodas(c).filter(esVieja);
 function genericaComuna(c){ return {id:"g-"+norm(c), nombre:c, terminos:[c, "Municipalidad de "+c], contexto: ctxComuna(c), exclusiones: excComuna(c), activo:true}; }
 
 /* Utilidades de interfaz */
@@ -300,6 +315,7 @@ function vInicio(){
   const vieja = m => NOW - m.last > 7 * DAY ? 1 : 0, rP = m => fichaDe(m).prio === "P1" ? 0 : 1;  // primero las P1 y lo reciente; lo de más de una semana, al final de la fila
   const resp = pend.slice().sort((a, b) => vieja(a) - vieja(b) || rP(a) - rP(b) || escalera(b.notas).max - escalera(a.notas).max || b.notas.length - a.notas.length || b.last - a.last);
   resp.forEach(m => usadas.add(m.g));
+  const viejas = pendientesViejas(c);
   const ms30 = menciones(c, 30);
   const datoDe = m => { const ids = [...m.temas.values()].filter(x => x.tema.origen !== "Núcleo").map(x => x.tema.id); if (!ids.length) return null;
     // La nota de apoyo comparte tema y al menos una palabra clave concreta con la crítica (no basta el mismo tema amplio).
@@ -316,6 +332,7 @@ function vInicio(){
       <p class="ini-por">No es una crítica ${aut ? "a " + esc(quien) : "al municipio"}: conviene informar qué pasa, qué se está haciendo y dónde informarse.</p>
       <div class="ini-acts"><button class="btn" data-act="responder" data-g="${m.g}" data-from="inicio">Preparar información</button><button class="btn ghost" data-act="vocero" data-g="${m.g}">${ri("mic")} Vocería</button></div>
     </article>`).join("");
+  const viejasHtml = viejas.length ? `<div class="ini-viejas card"><p><b>${plural(viejas.length, "tema lleva", "temas llevan")} más de ${PEND_DIAS} días sin decisión.</b> En la mayoría ya pasó el momento de responder; si alguno sigue vivo, ábrelo desde Menciones.</p><div class="ini-acts"><button class="btn" type="button" data-act="archivar-viejas">Cerrar ${viejas.length === 1 ? "el vencido" : "los " + viejas.length + " vencidos"}</button><a class="btn ghost" href="#menciones" data-act="ver-criticas">Revisar antes</a></div></div>` : "";
   const respHtml = resp.slice(0, 3).map(m => { const e = escalera(m.notas), k24 = new Set(m.notas.filter(n => n.ts - m.first < DAY).map(n => n.m)).size, area = areaDe(m), d = datoDe(m);
     return `<article class="ini-card cri">
       <p class="ini-kick cri">${esc(temaCorto(m))}${area ? " · " + esc(area) : ""}</p>
@@ -492,7 +509,7 @@ function vInicio(){
   <section aria-labelledby="hoyT">
     ${sec("hoyT", "Qué hacer hoy")}
     <div class="ini-hoy ${apro.length ? "" : "solo"}">
-      <div class="ini-col"><p class="ini-colt cri">${ri("cri")} Responder · ${resp.length}</p>${resp.length ? respHtml : `<div class="allgood">${ri("ok")} ${aut ? `Nada que ${c.perfil.g === "F" ? "la" : "lo"} nombre exige respuesta en los últimos 30 días.` : "Todo al día: ninguna crítica sin decisión en los últimos 30 días."}</div>`}
+      <div class="ini-col"><p class="ini-colt cri">${ri("cri")} Responder · ${resp.length}</p>${resp.length ? respHtml : `<div class="allgood">${ri("ok")} ${aut ? `Nada reciente que ${c.perfil.g === "F" ? "la" : "lo"} nombre exige respuesta.` : `Todo al día: ninguna crítica reciente sin decisión${viejas.length ? ", salvo lo vencido" : ""}.`}</div>`}${viejasHtml}
         ${graves.length ? `<p class="ini-colt neu">${ri("neu")} Informar · ${graves.length}</p>${gravesHtml}` : ""}</div>
       ${apro.length ? `<div class="ini-col"><p class="ini-colt pos">${ri("up")} Aprovechar · ${apro.length}</p>${aproHtml}</div>` : ""}
     </div>
@@ -586,6 +603,9 @@ function vMenciones(){
   if (tState.fprio === "pide") base = base.filter(m => exigeRespuesta(m, c) && !atendida(m.g));
   else if (tState.fprio) base = base.filter(m => fichaDe(m, c).prio === tState.fprio);
   if (tState.fcomp) base = base.filter(m => fichaDe(m, c).comp === tState.fcomp);
+  // «Poco relevante» (no es de su competencia y no la nombra, o es un aviso comercial) no ensucia la lista: queda a un toque.
+  const verR = !!tState.verR || !!tState.fprio || !!tState.q.trim(), nR = verR ? 0 : base.filter(m => fichaDe(m, c).prio === "R").length;
+  if (!verR) base = base.filter(m => fichaDe(m, c).prio !== "R");
   const cnt = k => k === "todos" ? base.length : base.filter(m => m.tono === k).length;
   const ms = tState.tono === "todos" ? base : base.filter(m => m.tono === tState.tono);
   const fps = Object.keys(S.fp).filter(k => k.startsWith(S.org+":")).length;
@@ -614,11 +634,11 @@ function vMenciones(){
   return `<div class="head"><div><h2 tabindex="-1">Menciones</h2><p>Cada noticia aparece una vez aunque la publiquen varios medios. El resumen es propio; el texto del medio no se reproduce.</p></div><button class="btn alt" type="button" data-act="cap-open"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar publicación</button></div>
   ${esAut(c) ? `<div class="seg alc" role="group" aria-label="Qué noticias ver">${[["sobre", "Sobre " + c.perfil.nombre, nSobre], ["terr", "Su territorio", nTerr], ["todo", "Todas", nSobre + nTerr]].map(([k, l, n]) => `<button data-act="f-alc" data-k="${k}" aria-pressed="${alc === k}">${esc(l)}<span class="c">${n}</span></button>`).join("")}</div>` : ""}
   <div class="filters mf-bar">
-    <div class="seg" role="group" aria-label="Tono">${["todos","cri","neu","pos"].map(k => `<button data-act="f-tono" data-k="${k}" aria-pressed="${tState.tono===k}">${k==="todos"?"Todas":tonoPl[k]}<span class="c">${cnt(k)}</span></button>`).join("")}</div>
+    <div class="seg" role="group" aria-label="Tono" title="Cuenta por tono. «Pide respuesta» sigue la prioridad, por eso puede diferir en una nota.">${["todos","cri","neu","pos"].map(k => `<button data-act="f-tono" data-k="${k}" aria-pressed="${tState.tono===k}">${k==="todos"?"Todas":tonoPl[k]}<span class="c">${cnt(k)}</span></button>`).join("")}</div>
     <input id="fQ" type="search" placeholder="Buscar una palabra" value="${esc(tState.q)}" aria-label="Buscar en las menciones">
     <button class="btn mf-btn" type="button" data-act="f-open" aria-haspopup="dialog" aria-expanded="${!!tState.fOpen}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtrar${nAdv ? `<span class="c">${nAdv}</span>` : ""}</button>
   </div>
-  <div class="active" aria-live="polite"><span>${ms.length} ${ms.length===1?"noticia":"noticias"}</span>${chipsX}${activos?`<button class="btn ghost sm" data-act="f-reset">Quitar filtros</button>`:""}${fps?`<span>· ${fps} marcadas como “no corresponde”</span><button class="btn ghost sm" data-act="fp-reset">Restaurar</button>`:""}</div>
+  <div class="active" aria-live="polite"><span>${ms.length} ${ms.length===1?"noticia":"noticias"}</span>${nR ? `<span>· ${nR} poco ${nR === 1 ? "relevante oculta" : "relevantes ocultas"}</span><button class="btn ghost sm" data-act="ver-r">Mostrarlas</button>` : tState.verR ? `<button class="btn ghost sm" data-act="ocultar-r">Ocultar las poco relevantes</button>` : ""}${chipsX}${activos?`<button class="btn ghost sm" data-act="f-reset">Quitar filtros</button>`:""}${fps?`<span>· ${fps} marcadas como “no corresponde”</span><button class="btn ghost sm" data-act="fp-reset">Restaurar</button>`:""}</div>
   ${html ? `<div class="md"><div class="md-list">${html}</div>${sel ? `<aside class="md-pane" aria-label="Noticia elegida">${mDetalle(sel)}</aside>` : ""}</div>
   ${sel && !fSel.decidido ? `<div class="md-bar"><button class="btn ${ctaPrim(sel, fSel) ? "primary" : ""}" data-act="responder" data-g="${sel.g}" data-from="menciones">${ctaTxt(sel, fSel)}</button><button class="btn" data-act="vocero" data-g="${sel.g}">${ri("mic")} Vocería</button></div>` : ""}`
   : `<div class="card"><b>No hay noticias con estos filtros.</b><p class="muted" style="margin:4px 0 0">Prueba con un período más largo o <button class="btn ghost sm" data-act="f-reset">quita los filtros</button>.</p></div>`}
@@ -1291,7 +1311,11 @@ function vComunicados(){
   <div class="grid two">
     <form id="comForm" class="card stepper" novalidate>
       <section><h3><span class="n">1</span>¿A qué respondes?</h3>
-        <select id="kMen" aria-label="Noticia de origen" class="field" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-height:36px"><option value="">Nada: es un anuncio propio</option>${(m && !ms.some(x => x.g === m.g) ? [m].concat(ms) : ms).map(x => `<option value="${x.g}" ${m&&m.g===x.g?"selected":""}>${tonoLbl[x.tono]} · ${esc(x.lead.t.slice(0,80))}${x.lead.t.length>80?"…":""}</option>`).join("")}</select>
+        <select id="kMen" aria-label="Noticia de origen" class="field" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-height:36px"><option value="">Nada: es un anuncio propio</option>${(() => { const op = x => `<option value="${x.g}" ${m&&m.g===x.g?"selected":""}>${tonoLbl[x.tono]} · ${esc(x.lead.t.slice(0,80))}${x.lead.t.length>80?"…":""}</option>`;
+          const pide = pendientesTodas(c).filter(x => ms.some(y => y.g === x.g)), ids = new Set(pide.map(x => x.g));
+          const otras = ms.filter(x => !ids.has(x.g) && fichaDe(x, c).prio !== "R").slice(0, 25);
+          if (m && !ids.has(m.g) && !otras.some(x => x.g === m.g)) otras.unshift(m);
+          return (pide.length ? `<optgroup label="Piden respuesta (${pide.length})">${pide.map(op).join("")}</optgroup>` : "") + `<optgroup label="Otras noticias recientes">${otras.map(op).join("")}</optgroup>`; })()}</select>
         ${m ? `<div class="mini"><div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted)">${pillTono(m.tono)}<span>${esc(medioN(m.lead))} · ${ago(m.lead.ts)}</span></div><b>${esc(m.lead.t)}</b><span class="muted" style="font-size:12.5px">${esc(m.lead.res)}</span></div>` : ""}
       </section>
       <section><h3><span class="n">2</span>¿Qué necesitas?</h3>
@@ -1650,7 +1674,12 @@ document.addEventListener("click", async e => {
   if (act === "goto-tema") goMenciones({tema: b.dataset.id});
   if (act === "ver-criticas") { e.preventDefault(); goMenciones({fprio:"pide", dias:"30"}); }
   if (act === "f-tono") { tState.tono = b.dataset.k; render(); }
+  if (act === "ver-r") { tState.verR = true; render(); }
+  if (act === "ocultar-r") { tState.verR = false; render(); }
   if (act === "f-alc") { tState.alc = b.dataset.k; render(); }
+  if (act === "archivar-viejas") { const vs = pendientesViejas(), ks = vs.map(m => S.org + ":" + m.g); if (!ks.length) return; S.noResp = S.noResp || {};
+    ks.forEach(k => { S.noResp[k] = {k: "paso", ts: Date.now()}; }); save(); render();
+    toast(`Cerrados ${plural(ks.length, "tema vencido", "temas vencidos")}: cuentan como decididos (ya pasó el momento de responder).`, () => { ks.forEach(k => delete S.noResp[k]); save(); render(); }); return; }
   if (act === "no-resp") { const k = S.org + ":" + b.dataset.g; S.noResp = S.noResp || {}; S.noResp[k] = {k: b.dataset.k, ts: Date.now()}; save(); render();
     toast(`Registrado: no responder (${NO_RESP[b.dataset.k].toLowerCase()}). Cuenta como crítica atendida.`, () => { delete S.noResp[k]; save(); render(); }); }
   if (act === "f-dias" || act === "per") { perGuardar(b.dataset.k || b.dataset.v); render(); setTimeout(() => document.querySelector(`#${innerWidth <= 820 ? "view" : "perG"} [data-act="per"][data-v="${tState.dias}"]`)?.focus(), 0); }
@@ -2107,7 +2136,7 @@ function guardarLectura(q, j){
   try { Object.keys(localStorage).filter(k => k.startsWith("pregonia-ult:") && k !== ULT_KEY(q)).forEach(k => localStorage.removeItem(k)); localStorage.setItem(ULT_KEY(q), JSON.stringify({ts: Date.now(), j})); } catch(e) {}  // una sola cuenta guardada: el espacio del navegador es limitado
 }
 function aplicarReales(j, org, pa){
-  const nuevas = (j.notas || []).filter(n => MED[n.m]).map(n => ({id: n.id, m: n.m, ts: n.ts, t: n.t, b: "", x: n.x || "", tono: n.tono, res: n.res, g: String(n.g), url: n.url, ...(n.fuente ? {fuente: n.fuente} : {}), ...(n.via ? {via: n.via} : {}), ...(n.f ? {f: n.f} : {}), hay: norm(n.t + " " + n.res + " " + (n.x || "") + " " + (pa ? (n.sobre === "institucion" ? norm(CARGOS[pa.rol].organo) : pa.variantes[0]) : org + " comuna")), ht: norm(n.t), real: true, ...(n.clasificada === false ? {sinTono: true} : {})}));  // la IA ya confirmó que la nota es de esta comuna (o de la autoridad o su institución)
+  const nuevas = (j.notas || []).filter(n => MED[n.m]).map(n => ({id: n.id, m: n.m, ts: n.ts, t: tituloLegible(n.t), b: "", x: n.x || "", tono: n.tono, res: n.res, g: String(n.g), url: n.url, ...(n.fuente ? {fuente: n.fuente} : {}), ...(n.via ? {via: n.via} : {}), ...(n.f ? {f: n.f} : {}), hay: norm(n.t + " " + n.res + " " + (n.x || "") + " " + (pa ? (n.sobre === "institucion" ? norm(CARGOS[pa.rol].organo) : pa.variantes[0]) : org + " comuna")), ht: norm(n.t), real: true, ...(n.clasificada === false ? {sinTono: true} : {})}));  // la IA ya confirmó que la nota es de esta comuna (o de la autoridad o su institución)
   actualizarEstadoRedes(j.redes);  // estado de cada cuenta de Facebook e Instagram para la vista Fuentes
   MODO = {...MODO, tipo: "real", info: {...j, comuna: org, notas: nuevas}, cargando: false, actualizando: false, fallo: false}; refrescarNotas(nuevas);  // el modo primero: los avisos se guardan por modo
   try { localStorage.setItem(MODO_KEY, "real"); } catch(e) {}
