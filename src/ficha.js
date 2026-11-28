@@ -88,6 +88,12 @@ function excepcionDe(m, area, c = cuenta()){
   return excepcionesActivas(c).find(x => x.area === area && x.si.test(txt) && !x.no.test(txt)) || null;
 }
 
+/* Avisos comerciales de negocios locales (sorteos, promociones, arriendos, aperturas): no son noticias para la oficina de prensa.
+   Se marcan «Poco relevante» y salen de la lista por defecto en Menciones (a un toque se ven). Solo si no nombran a una institución
+   ni critican a la cuenta; el equipo puede devolverlos con «Corregir ficha». */
+const COMERCIAL = /sorteo|concurso|promocion|descuento|\bofertas?\b|te invita a conocer|tienes que conocer|encuentra todo para|se arrienda|en arriendo|casas? en arriendo|primer aniversario|celebra(r)? su aniversario|esta de aniversario|nuevo local|nueva sucursal|abre sus puertas|delivery|cotiza|boutique|peluquer|sushi|pizzer|gimnasio|climatizacion|distribuidora|ferreteria|after office|nuevo espacio para los amantes/;
+const INSTITUCIONAL = /municipal|alcald|concejo|concejal|gobierno|seremi|delegad|consejer|hospital|cesfam|senapred|carabineros|bomberos|contraloria|ministerio|servicio de salud|ssvsa|fiscalia|tribunal|ley\b|subsidio|postulacion|postulaciones|gratuito|gratuita/;
+
 /* Sin ficha de la IA: la categoría por palabras clave da el área. */
 const CAT_AREA = {
   agua: "agua", emergencias: "emergencias", seguridad: "seguridad", salud: "salud", educacion: "educacion", obras: "obras", ambiente: "ambiente",
@@ -124,6 +130,7 @@ function fichaDe(m, c = cuenta()){
   const confianza = fs.some(f => f.cf === "b") ? "b" : fs.some(f => f.cf === "m") ? "m" : ia ? "a" : null;
   const medios = new Set(m.notas.map(n => n.m)).size, alcance = escalera(m.notas).max;
   const v6 = new Set(m.notas.filter(n => n.ts - m.first <= 6 * 36e5).map(n => n.m)).size;
+  const txtN = norm(m.notas.map(n => (n.t || "") + " " + (n.res || "")).join(" "));
   const exc = !cor.comp && !((c && c.compArea) || {})[area] ? excepcionDe(m, area, c) : null;
   let comp = cor.comp || (exc ? exc.comp : competenciaDe(area, c));
   const expuesta = ["prot", "fuente", "menc", "alud"].includes(papel);
@@ -152,6 +159,14 @@ function fichaDe(m, c = cuenta()){
   if (anticipa && prio !== "P1" && !cor.prio) prio = ofi.some(n => n.m === 227) && (critico || gravedad >= 2) ? "P2" : prio === "P2" ? "P2" : "P3";
   // Una oportunidad que ya pasó no queda en la cola: baja a monitoreo (no hay nada que atender a destiempo).
   if (prio === "P3" && !cor.prio && m.last + plazosDe(c).P3 * 36e5 < Date.now()) prio = "P4";
+  // Un hecho ajeno por excepción (policial, hospital, SLEP, ruta) que no nombra al municipio ni al alcalde es de la comuna, no de la cuenta:
+  // se vigila y, si crece, se coordina, pero no abre una crisis con plazo de 2 horas.
+  const nombraCuenta = /municipalidad|municipio|alcalde|alcaldesa|concejo municipal|concejal|gobernador|delegad/.test(txtN);
+  const ajenoSinNombrar = !!exc && exc.comp === "A" && comp === "AE" && !nombraCuenta;
+  if (ajenoSinNombrar && !cor.prio && (prio === "P1" || prio === "P2")) prio = "P4";
+  // Aviso comercial de un negocio local: poco relevante, salvo que critique o nombre a una institución.
+  const comercial = !critico && !expuesta && !ofi.length && (prio === "P3" || prio === "P4") && COMERCIAL.test(txtN) && !INSTITUCIONAL.test(txtN);
+  if (comercial && !cor.prio) prio = "R";
   if (cor.prio) prio = cor.prio;
   // Acción
   let acc;
@@ -169,7 +184,7 @@ function fichaDe(m, c = cuenta()){
   const decidido = respondida(m.g) || !!noResp(m.g);
   const ri = alzaDe(m.notas),
     alza = ri.k >= 3 && Date.now() - m.last < 48 * 36e5 ? `${ri.k} medios en ${lapsoTxt(ri.ms)}` : "";
-  const f = {ia, area, encuadre, alza, impulsor, papel, tono, tono2, gravedad, confianza, medios, alcance, v6, comp, exc: exc ? exc.id : null, prio, acc, vence, decidido, corregida: !!correccionDe(m.g, c),
+  const f = {comercial: comercial && !cor.prio, ajenoSinNombrar, ia, area, encuadre, alza, impulsor, papel, tono, tono2, gravedad, confianza, medios, alcance, v6, comp, exc: exc ? exc.id : null, prio, acc, vence, decidido, corregida: !!correccionDe(m.g, c),
     revisar: confianza === "b" && !correccionDe(m.g, c), sinTono: m.notas.length > 0 && m.notas.every(n => n.sinTono)};
   return (m._fic[clave] = f);
 }
