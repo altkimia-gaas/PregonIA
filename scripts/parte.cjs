@@ -32,23 +32,35 @@ async function leerNotas() {
   return r.json();
 }
 
+const SUELTAS = new Set(["casablanca", "colegio", "durante", "jornada", "representantes", "alcalde", "municipalidad", "través", "dirigida", "gremio"]);
+const palabras = t => new Set(String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter(w => w.length >= 6 && !SUELTAS.has(w)));
+function agrupar(filas) {  // una sola línea por tema: las críticas que comparten tres palabras propias son el mismo hecho
+  const out = [];
+  filas.forEach(f => { const w = palabras(f.t), g = out.find(o => [...w].filter(x => o.w.has(x)).length >= 3); if (g) { g.f.relacionadas = (g.f.relacionadas || 0) + 1; g.f.medios = Math.max(g.f.medios, f.medios); } else out.push({ f: { ...f }, w }); });
+  return out.map(o => o.f);
+}
 function armar(run, j) {
   run(`S.org = ${JSON.stringify(COMUNA)}; aplicarReales(${JSON.stringify(j)}, ${JSON.stringify(COMUNA)}, null);`);
-  return JSON.parse(run(`(() => {
+  const d = JSON.parse(run(`(() => {
     const c = cuenta(), fila = m => { const f = fichaDe(m); return {t: m.lead.t, medio: medioN(m.lead), hace: ago(m.last), medios: m.notas.length, tono: m.tono, prio: f.prio, area: areaDe(m) || "", url: m.lead.url || ""}; };
     const crit = pendientes(c).slice().sort((a, b) => (fichaDe(a).prio === "P1" ? 0 : 1) - (fichaDe(b).prio === "P1" ? 0 : 1) || b.last - a.last).slice(0, 5).map(fila);
     const posM = sobreCuenta(menciones(c, 2), c).filter(m => m.tono === "pos").slice(0, 3), enPos = new Set(posM.map(m => m.g));
-    const dia = sobreCuenta(menciones(c, 1), c).filter(m => m.tono !== "cri" && !enPos.has(m.g)).slice(0, 6).map(fila), pos = posM.map(fila);
+    const RUIDO = /licitaci[oó]n|compras? [aá]gil|mercado p[uú]blico|adjudicaci[oó]n|orden de compra/i;
+    const dia = sobreCuenta(menciones(c, 1), c).filter(m => m.tono !== "cri" && !enPos.has(m.g) && fichaDe(m).prio !== "R" && !RUIDO.test(m.lead.t) && !m.notas.every(n => OFICIALES[n.m])).slice(0, 6).map(fila), pos = posM.map(fila);
     const graves = menciones(c, 2).filter(m => m.grave && NOW - m.last < 2 * DAY).slice(0, 3).map(fila);
-    return JSON.stringify({crit, dia, pos, graves, vencidas: pendientesViejas(c).length, generado: ${JSON.stringify(j.generado || null)}});
+    const depura = ${process.env.PARTE_DEBUG ? "true" : "false"} ? menciones(c, 30).filter(m => m.tono === "cri").slice(0, 12).map(m => { const f = fichaDe(m); return [m.lead.t.slice(0, 50), f.prio, exigeRespuesta(m) ? "exige" : "-", NOW - m.last > 7 * DAY ? "vieja" : "vigente", m.notas.map(n => n.m).join(",")].join(" | "); }) : [];
+    return JSON.stringify({crit, dia, pos, graves, depura, vencidas: pendientesViejas(c).length, generado: ${JSON.stringify(j.generado || null)}});
   })()`));
+  if (d.depura && d.depura.length) console.log("Críticas de 30 días:\n" + d.depura.join("\n"));
+  d.crit = agrupar(d.crit);
+  return d;
 }
 
 const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 
 function correo(d, fecha) {
-  const li = (f, extra = "") => `<li style="margin:0 0 10px"><a href="${esc(f.url || URL_BASE + "/app#inicio")}" style="color:#1a1a1a;font-weight:600;text-decoration:none">${esc(f.t)}</a><br><span style="color:#666;font-size:13px">${esc(f.medio)} · ${esc(f.hace)}${f.medios > 1 ? " · en " + plural(f.medios, "medio", "medios") : ""}${extra}</span></li>`;
+  const li = (f, extra = "") => `<li style="margin:0 0 10px"><a href="${esc(f.url || URL_BASE + "/app#inicio")}" style="color:#1a1a1a;font-weight:600;text-decoration:none">${esc(f.t)}</a><br><span style="color:#666;font-size:13px">${esc(f.medio)} · ${esc(f.hace)}${f.medios > 1 ? " · en " + plural(f.medios, "medio", "medios") : ""}${f.relacionadas ? " · y " + plural(f.relacionadas, "publicación relacionada", "publicaciones relacionadas") : ""}${extra}</span></li>`;
   const sec = (tit, items, vacio) => `<h2 style="font-size:15px;margin:22px 0 8px;color:#1a1a1a">${tit}</h2>` + (items.length ? `<ul style="padding-left:18px;margin:0">${items.join("")}</ul>` : `<p style="margin:0;color:#666">${vacio}</p>`);
   const hay = d.crit.length + d.graves.length;
   const asunto = d.crit.length ? `Parte ${fecha}: ${plural(d.crit.length, "crítica pide decisión", "críticas piden decisión")}` : d.graves.length ? `Parte ${fecha}: hecho grave en la comuna` : `Parte ${fecha}: sin críticas abiertas`;

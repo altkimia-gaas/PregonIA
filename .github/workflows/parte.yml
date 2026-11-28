@@ -32,6 +32,7 @@ jobs:
           PARTE_DESTINATARIOS: ${{ vars.PARTE_DESTINATARIOS }}
           PARTE_REMITENTE: ${{ vars.PARTE_REMITENTE }}
           PARTE_COMUNA: ${{ vars.PARTE_COMUNA }}
+          PARTE_DEBUG: ${{ inputs.sin_enviar && '1' || '' }}
         run: |
           if [ "${{ inputs.sin_enviar }}" = "true" ]; then node scripts/parte.cjs --vista parte.html --sin-enviar; else node scripts/parte.cjs --vista parte.html; fi
       - uses: actions/upload-artifact@v4
