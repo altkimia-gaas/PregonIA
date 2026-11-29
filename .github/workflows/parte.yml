@@ -5,10 +5,10 @@
 name: Parte diario
 on:
   schedule:
-    # Dos horarios para cubrir el cambio de hora de Chile (UTC-3 en verano, UTC-4 en invierno).
-    # El paso «Hora de Chile» deja pasar solo el que cae entre las 07:00 y las 07:59 en Santiago; el otro se omite solo.
-    - cron: "30 10 * * 1-5"
-    - cron: "30 11 * * 1-5"
+    # RESPALDO: el envío principal lo dispara Supabase a las 07:30 (repository_dispatch). Estos dos horarios (07:50, en verano o en invierno)
+    # solo envían si hoy no salió ya un parte por esa vía. El paso «Hora de Chile» omite el que no cae a las 07:xx en Santiago.
+    - cron: "50 10 * * 1-5"
+    - cron: "50 11 * * 1-5"
   repository_dispatch:
     types: [parte-diario]
   workflow_dispatch:
@@ -17,6 +17,9 @@ on:
         description: "Solo generar, sin enviar"
         type: boolean
         default: false
+permissions:
+  contents: read
+  actions: read
 concurrency:
   group: parte
   cancel-in-progress: false
@@ -27,9 +30,17 @@ jobs:
     steps:
       - name: Hora de Chile
         id: hora
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           h=$(TZ=America/Santiago date +%H)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$h" != "07" ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; echo "Son las $h h en Santiago: esta no es la corrida de las 07:30, se omite."; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "$h" != "07" ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; echo "Son las $h h en Santiago: esta no es la corrida de respaldo, se omite."; exit 0; fi
+            hoy=$(TZ=America/Santiago date +%F)
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/parte.yml/runs?event=repository_dispatch&created=%3E%3D$hoy" --jq '[.workflow_runs[] | select(.conclusion != "failure" and .conclusion != "cancelled")] | length' || echo 0)
+            if [ "${n:-0}" -gt 0 ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; echo "Hoy ya salió el parte por el disparador de Supabase: el respaldo no envía."; exit 0; fi
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.hora.outputs.ok == 'true'
       - uses: actions/setup-node@v4
