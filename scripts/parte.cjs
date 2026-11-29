@@ -136,6 +136,18 @@ function correo(d, fecha) {
   return { asunto, html, txt };
 }
 
+async function avisarFalla(motivo) {  // si el parte no sale, se avisa a quien administra (PARTE_ALERTA), no a los destinatarios
+  const para = (process.env.PARTE_ALERTA || "").split(",").map(s => s.trim()).filter(Boolean), key = process.env.RESEND_API_KEY;
+  if (!para.length || !key) { console.log("::warning::Falló el parte y no hay PARTE_ALERTA o RESEND_API_KEY para avisarlo."); return; }
+  const corrida = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : "";
+  const texto = `El parte de hoy no salió.\n\nMotivo: ${motivo}\n${corrida ? "\nCorrida: " + corrida + "\n" : ""}\nPuedes reintentarlo desde Actions › Parte diario › Run workflow.`;
+  try {
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + key, "content-type": "application/json" },
+      body: JSON.stringify({ from: process.env.PARTE_REMITENTE || "PregonIA <parte@pregonia.cl>", to: para, subject: "PregonIA · El parte de hoy no salió", text: texto }) });
+    console.log("Aviso de falla:", r.status);
+  } catch (e) { console.log("No se pudo enviar el aviso de falla:", e.message); }
+}
+
 (async () => {
   const run = cargarApp();
   const j = await leerNotas();
@@ -149,5 +161,5 @@ function correo(d, fecha) {
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + key, "content-type": "application/json" },
     body: JSON.stringify({ from: process.env.PARTE_REMITENTE || "PregonIA <parte@pregonia.cl>", to: para, subject: parte.asunto, html: parte.html, text: parte.txt }) });
   const out = await r.text(); console.log("Resend:", r.status, out.slice(0, 200));
-  if (!r.ok) process.exit(1);
-})().catch(e => { console.error(e.message); process.exit(1); });
+  if (!r.ok) { await avisarFalla("Resend rechazó el envío (HTTP " + r.status + "): " + out.slice(0, 200)); process.exit(1); }
+})().catch(async e => { console.error(e.message); await avisarFalla(e.message); process.exit(1); });

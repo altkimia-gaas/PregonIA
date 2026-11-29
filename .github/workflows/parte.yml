@@ -5,7 +5,10 @@
 name: Parte diario
 on:
   schedule:
-    - cron: "30 10 * * 1-5"   # 07:30 en horario de verano de Chile (UTC-3); en invierno (UTC-4) llega 06:30: pasar a "30 11 * * 1-5"
+    # Dos horarios para cubrir el cambio de hora de Chile (UTC-3 en verano, UTC-4 en invierno).
+    # El paso «Hora de Chile» deja pasar solo el que cae entre las 07:00 y las 07:59 en Santiago; el otro se omite solo.
+    - cron: "30 10 * * 1-5"
+    - cron: "30 11 * * 1-5"
   repository_dispatch:
     types: [parte-diario]
   workflow_dispatch:
@@ -22,16 +25,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Hora de Chile
+        id: hora
+        run: |
+          h=$(TZ=America/Santiago date +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$h" != "07" ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; echo "Son las $h h en Santiago: esta no es la corrida de las 07:30, se omite."; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.hora.outputs.ok == 'true'
       - uses: actions/setup-node@v4
+        if: steps.hora.outputs.ok == 'true'
         with:
           node-version: 22
       - name: Armar y enviar el parte
+        if: steps.hora.outputs.ok == 'true'
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           PARTE_DESTINATARIOS: ${{ vars.PARTE_DESTINATARIOS }}
           PARTE_REMITENTE: ${{ vars.PARTE_REMITENTE }}
           PARTE_COMUNA: ${{ vars.PARTE_COMUNA }}
+          PARTE_ALERTA: ${{ vars.PARTE_ALERTA }}
           PARTE_DEBUG: ${{ inputs.sin_enviar && '1' || '' }}
         run: |
           if [ "${{ inputs.sin_enviar }}" = "true" ]; then node scripts/parte.cjs --vista parte.html --sin-enviar; else node scripts/parte.cjs --vista parte.html; fi
