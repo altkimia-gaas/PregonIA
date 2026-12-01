@@ -101,3 +101,12 @@ Hallazgos del módulo:
 - Programar usa la programación nativa de Facebook; quitar de la agenda, volver a borrador o editar algo aprobado borra la publicación programada en Meta.
 - Control 35: Meta queda listada también como destino de publicación en `legal.html#proveedores`.
 - Instagram, historias y reels siguen a mano. Al publicar reels con voz sintética en Facebook, activar la etiqueta de IA de Meta.
+
+### Embudo de demostración `/demo` (1-dic-2026)
+
+- Página `demo.html` (ruta `/demo`) con video explicativo, cuatro preguntas de calificación y cierre según encaje. Los botones «Agendar demostración» de `servicio.html` apuntan ahora a `/demo`; el formulario de contacto sigue en la página del servicio.
+- Datos nuevos en `contactos`: `dotacion`, `problema`, `plazo`, `decide` y `calificado` (migración al final del bloque de `contactos` en `supabase/esquema.sql`; **correrla en Supabase**). Sin políticas nuevas: solo la clave secreta del servidor accede. Si la migración aún no está, `api/contacto.js` guarda las respuestas dentro de `mensaje`.
+- Controles 1 y 4 (privacidad y minimización): `legal.html` declara las cuatro respuestas como parte del formulario; se piden solo las necesarias para preparar la demostración. Retención: igual que el formulario de contacto (12 meses).
+- Control 6 (aceptación): casilla obligatoria con enlace a la política; se registra `version_privacidad`.
+- El servidor decide la calificación y solo entrega el enlace de agenda a quien encaja. Variable de entorno nueva: `DEMO_AGENDA_URL` (enlace de Calendly, debe empezar por `https://calendly.com/`).
+- Grabación de demostraciones: **no implementada**. Si se graba, avisar y pedir consentimiento expreso al inicio de la reunión y declararlo en `legal.html`.

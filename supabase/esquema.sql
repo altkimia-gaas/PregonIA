@@ -607,6 +607,13 @@ create table if not exists contactos (
 );
 alter table contactos enable row level security;
 
+-- Embudo de demostración (/demo): respuestas de calificación. Sin políticas nuevas: solo la clave secreta del servidor accede.
+alter table contactos add column if not exists dotacion  text;
+alter table contactos add column if not exists problema  text;
+alter table contactos add column if not exists plazo     text;
+alter table contactos add column if not exists decide    text;
+alter table contactos add column if not exists calificado boolean;
+
 -- Prueba gratis (/api/contacto?prueba): inscripción con verificación del correo por código de 6 dígitos.
 -- Guarda solo el resumen con sal del código (se borra al verificar). Sin políticas: solo la clave secreta del servidor accede.
 create table if not exists public.pruebas (

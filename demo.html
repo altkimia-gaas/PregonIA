@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PregonIA · Demostración de 20 minutos con tus noticias reales</title>
+<meta name="description" content="Mira en 20 minutos lo que la prensa dijo de tu territorio este mes, con tus noticias reales. Para municipios, parlamentarios y autoridades.">
+<meta property="og:title" content="PregonIA · Demostración con tus noticias reales">
+<meta property="og:description" content="Salió una nota sobre tu gestión y te enteraste al día siguiente. En 20 minutos te mostramos cómo enterarte a tiempo.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/png" sizes="192x192" href="/icono-192.png">
+<link rel="apple-touch-icon" href="/icono-180.png">
+<link rel="canonical" href="https://www.pregonia.cl/demo">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
+<style>
+:root{--ink:#141414;--muted:#555;--line:#DADADA;--soft:#F5F5F2;--acc:#2B4BE0;--acch:#1F3BC0;--pos:#1E6B3F;--cri:#B3261E;--news:"Source Serif 4",Georgia,serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:var(--acc);text-underline-offset:3px}
+.w{max-width:760px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
+.top{border-bottom:3px double var(--ink);padding:14px 0}
+.top .w{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font:700 1.5rem/1 var(--news);color:var(--ink);text-decoration:none;letter-spacing:-.02em}
+.logo b{color:var(--acc)}
+.top a.sec{font-size:.875rem;color:var(--muted)}
+.hero{padding:40px 0 8px}
+.k{font:500 .8125rem "DM Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 12px}
+h1{margin:0;font:700 clamp(1.9rem,6vw,2.9rem)/1.1 var(--news);letter-spacing:-.015em;text-wrap:balance}
+.baja{margin:16px 0 0;font:1.125rem/1.5 var(--news);color:#2A2A2A;max-width:56ch}
+.video{margin:26px 0 0;aspect-ratio:16/9;border:1.5px solid var(--ink);border-radius:14px;overflow:hidden;background:#000}
+.video video{width:100%;height:100%;display:block}
+.pasos{margin:30px 0 0;padding:0;list-style:none;display:grid;gap:0;border-top:1px solid var(--ink)}
+.pasos li{padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:34px 1fr;gap:10px}
+.pasos b.n{font:500 .875rem "DM Mono",monospace;color:var(--acc);padding-top:3px}
+.pasos h2{margin:0 0 2px;font:700 1.1875rem/1.2 var(--news)}
+.pasos p{margin:0;color:var(--muted);font-size:.9375rem}
+.sec{padding:44px 0 56px}
+h2.t{margin:0 0 6px;font:700 clamp(1.5rem,4.5vw,2rem)/1.15 var(--news)}
+.mut{color:var(--muted)}
+form{margin-top:22px;display:grid;gap:22px}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}
+legend{padding:0;font-weight:600;font-size:1rem;margin-bottom:2px}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.ops label{position:relative}
+.ops input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ops span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:999px;font-size:.9375rem;background:#fff}
+.ops input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.ops input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.dat{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fd{display:flex;flex-direction:column;gap:6px;font-size:.875rem;font-weight:600}
+.fd.full{grid-column:1/-1}
+.fd input{min-height:46px;border-radius:10px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);font:400 16px Inter,sans-serif;padding:10px 12px}
+.fd input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:.875rem;color:#333}
+.ck input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--acc)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;border-radius:999px;border:0;background:var(--acc);color:#fff;font:600 1.0625rem Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--acch);color:#fff}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.alt{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+.btn.alt:hover{background:var(--soft);color:var(--ink)}
+.msg{margin:0;padding:12px 14px;border-radius:10px;font-size:.9375rem}
+.msg.err{background:#F8E3E1;color:#9A1F18}
+.res{margin-top:22px;border:1.5px solid var(--ink);border-radius:14px;padding:22px;display:grid;gap:12px}
+.res h3{margin:0;font:700 1.5rem/1.15 var(--news)}
+.res p{margin:0}
+.res .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.pie{border-top:1px solid var(--line);padding:18px 0 28px;font-size:.8125rem;color:var(--muted)}
+.pie a{color:inherit}
+@media (max-width:560px){.dat{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w"><a class="logo" href="/" aria-label="PregonIA, inicio"><b>Pregon</b>IA</a><a class="sec" href="https://pregonia.cl/?prueba">Probar 7 días gratis</a></div></header>
+
+<main>
+<section class="hero"><div class="w">
+<p class="k">Demostración de 20 minutos</p>
+<h1>Salió una nota sobre tu gestión y te enteraste al día siguiente.</h1>
+<p class="baja">PregonIA lee más de 130 medios nacionales, regionales y comunales con sus redes, te avisa a tiempo y te deja la respuesta lista para aprobar. En la demostración lo vemos con las noticias reales de tu territorio.</p>
+<div class="video"><video controls preload="none" playsinline poster="/media/pregonia-explicativo-v2.jpg" aria-label="Video explicativo de PregonIA, 1 minuto"><source src="/media/pregonia-explicativo-v2.mp4" type="video/mp4"></video></div>
+<ol class="pasos">
+<li><b class="n">01</b><div><h2>Respondes 4 preguntas</h2><p>Dos minutos. Así preparamos la demostración para tu caso y no para todos.</p></div></li>
+<li><b class="n">02</b><div><h2>Elegimos una hora</h2><p>Si tu caso encaja, reservas directo en el calendario.</p></div></li>
+<li><b class="n">03</b><div><h2>Ves una sola función</h2><p>La que resuelve tu problema. No te mostramos todo el producto.</p></div></li>
+</ol>
+</div></section>
+
+<section class="sec" id="reservar"><div class="w">
+<p class="k">Antes de reservar</p>
+<h2 class="t">Cuatro preguntas para preparar tu demostración.</h2>
+<p class="mut" style="margin:0">Con tus respuestas llegamos con tus noticias reales y no perdemos tu tiempo.</p>
+
+<form id="fDemo" novalidate>
+<fieldset><legend>1. ¿Para qué institución o cargo sería?</legend><div class="ops" data-n="interes">
+<label><input type="radio" name="interes" value="Municipio"><span>Municipio</span></label>
+<label><input type="radio" name="interes" value="Parlamentario"><span>Parlamentario</span></label>
+<label><input type="radio" name="interes" value="Otra autoridad"><span>Otra autoridad (consejo regional, delegación)</span></label>
+<label><input type="radio" name="interes" value="Comunicaciones o prensa"><span>Soy de comunicaciones o prensa</span></label>
+<label><input type="radio" name="interes" value="Otro"><span>Otro</span></label></div></fieldset>
+
+<fieldset><legend>2. ¿Cuántas personas ven hoy la prensa?</legend><div class="ops" data-n="dotacion">
+<label><input type="radio" name="dotacion" value="Nadie dedicado"><span>Nadie dedicado</span></label>
+<label><input type="radio" name="dotacion" value="1 persona"><span>1 persona</span></label>
+<label><input type="radio" name="dotacion" value="2 o más personas"><span>2 o más</span></label></div></fieldset>
+
+<fieldset><legend>3. ¿Qué problema quieres resolver primero?</legend><div class="ops" data-n="problema">
+<label><input type="radio" name="problema" value="Enterarme a tiempo de lo que sale"><span>Enterarme a tiempo de lo que sale</span></label>
+<label><input type="radio" name="problema" value="Medir hasta dónde llegó un tema"><span>Medir hasta dónde llegó un tema</span></label>
+<label><input type="radio" name="problema" value="Preparar la respuesta"><span>Preparar la respuesta</span></label>
+<label><input type="radio" name="problema" value="Solo estoy explorando"><span>Solo estoy explorando</span></label></div></fieldset>
+
+<fieldset><legend>4. ¿Cuándo quieres partir y quién decide?</legend>
+<div class="ops" data-n="plazo" aria-label="Plazo">
+<label><input type="radio" name="plazo" value="Este mes"><span>Este mes</span></label>
+<label><input type="radio" name="plazo" value="Este semestre"><span>Este semestre</span></label>
+<label><input type="radio" name="plazo" value="Solo explorando"><span>Solo explorando</span></label></div>
+<div class="ops" data-n="decide" aria-label="Quién decide">
+<label><input type="radio" name="decide" value="Decido yo"><span>Decido yo</span></label>
+<label><input type="radio" name="decide" value="Mi jefatura o el concejo"><span>Mi jefatura o el concejo</span></label>
+<label><input type="radio" name="decide" value="Compra pública o licitación"><span>Compra pública o licitación</span></label>
+<label><input type="radio" name="decide" value="No lo sé aún"><span>No lo sé aún</span></label></div></fieldset>
+
+<div class="dat">
+<div class="fd"><label for="dNom">Nombre *</label><input id="dNom" name="nombre" autocomplete="name" required maxlength="120"></div>
+<div class="fd"><label for="dCar">Cargo</label><input id="dCar" name="cargo" autocomplete="organization-title" maxlength="120"></div>
+<div class="fd full"><label for="dIns">Institución o comuna *</label><input id="dIns" name="institucion" autocomplete="organization" required maxlength="160" placeholder="Ej.: Municipalidad de San Antonio"></div>
+<div class="fd"><label for="dCor">Correo *</label><input id="dCor" name="correo" type="email" autocomplete="email" required maxlength="160"></div>
+<div class="fd"><label for="dTel">Celular</label><input id="dTel" name="telefono" type="tel" autocomplete="tel" maxlength="40" placeholder="+56 9"></div>
+</div>
+<div class="trampa" aria-hidden="true"><label for="dSit">No llenar</label><input id="dSit" name="sitio" tabindex="-1" autocomplete="off"></div>
+<label class="ck"><input id="dOk" type="checkbox" required><span>Autorizo a ALTKimia a usar estos datos y mis respuestas para preparar y agendar la demostración, según la <a href="/legal.html#privacidad" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
+<div><button class="btn" type="submit" id="dEnv">Ver si encajo y reservar</button></div>
+<p class="msg err" id="dMsg" role="alert" aria-live="polite" hidden></p>
+</form>
+
+<div class="res" id="resSi" hidden>
+<h3>Encajas. Elige tu hora.</h3>
+<p>Preparamos la demostración con las noticias de tu territorio. Dura 20 minutos y verás la función que resuelve tu problema.</p>
+<div class="acts"><a class="btn" id="agenda" href="#" target="_blank" rel="noopener" hidden>Elegir hora en el calendario</a></div>
+<p class="mut" id="sinAgenda" hidden>Te escribiremos hoy o mañana hábil con las horas disponibles.</p>
+</div>
+<div class="res" id="resNo" hidden>
+<h3>Aún no es el momento de una demostración.</h3>
+<p>Por lo que nos cuentas, te sirve más probarlo tú mismo. Tienes 7 días gratis, sin tarjeta, con tu territorio. Cuando quieras ver el producto con un especialista, vuelve aquí.</p>
+<div class="acts"><a class="btn" href="https://pregonia.cl/?prueba">Probar 7 días gratis</a></div>
+</div>
+</div></section>
+</main>
+
+<footer class="pie"><div class="w">Un producto de <b style="color:var(--ink)"><span style="color:var(--acc)">ALT</span>Kimia</b> · <a href="/legal.html#privacidad">Privacidad</a> · <a href="/legal.html#terminos">Términos</a> · <a href="mailto:soporte@altkimia.cl">soporte@altkimia.cl</a></div></footer>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s), fm = $("#fDemo"), msg = $("#dMsg"), env = $("#dEnv");
+  const err = t => { msg.hidden = false; msg.textContent = t; };
+  fm.addEventListener("submit", async e => {
+    e.preventDefault(); msg.hidden = true;
+    const v = n => (fm.elements[n].value || "").trim();
+    for (const [n, t] of [["interes", "1"], ["dotacion", "2"], ["problema", "3"], ["plazo", "4"], ["decide", "4"]]) {
+      if (!v(n)) { err(`Falta responder la pregunta ${t}.`); fm.querySelector(`[data-n="${n}"] input`).focus(); return; }
+    }
+    if (!v("nombre") || !v("institucion")) { err("Completa tu nombre y tu institución o comuna."); (v("nombre") ? $("#dIns") : $("#dNom")).focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("correo"))) { err("Revisa el correo."); $("#dCor").focus(); return; }
+    if (!$("#dOk").checked) { err("Marca la autorización para que podamos preparar tu demostración."); $("#dOk").focus(); return; }
+    env.disabled = true; env.textContent = "Enviando…";
+    try {
+      const r = await fetch("/api/contacto", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({
+        modo: "demo", nombre: v("nombre"), cargo: v("cargo"), institucion: v("institucion"), correo: v("correo"), telefono: v("telefono"),
+        interes: v("interes"), dotacion: v("dotacion"), problema: v("problema"), plazo: v("plazo"), decide: v("decide"),
+        sitio: v("sitio"), consentimiento: true, origen: "demo", version: "2026-11-23"})});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "No pudimos enviar tu solicitud.");
+      fm.hidden = true;
+      const si = $("#resSi"), no = $("#resNo");
+      if (d.calificado) {
+        si.hidden = false;
+        if (d.agenda) { const a = $("#agenda"); a.href = d.agenda; a.hidden = false; } else $("#sinAgenda").hidden = false;
+        si.scrollIntoView({block: "center"}); si.setAttribute("tabindex", "-1"); si.focus({preventScroll: true});
+      } else { no.hidden = false; no.scrollIntoView({block: "center"}); no.setAttribute("tabindex", "-1"); no.focus({preventScroll: true}); }
+    } catch (er) {
+      err((er.message || "No pudimos enviar tu solicitud.") + " También puedes escribir a soporte@altkimia.cl.");
+    } finally { env.disabled = false; env.textContent = "Ver si encajo y reservar"; }
+  });
+})();
+</script>
+</body>
+</html>

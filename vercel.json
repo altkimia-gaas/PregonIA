@@ -120,6 +120,10 @@
       "destination": "/servicio.html"
     },
     {
+      "source": "/demo",
+      "destination": "/demo.html"
+    },
+    {
       "source": "/redaccion",
       "destination": "/redaccion.html"
     },
