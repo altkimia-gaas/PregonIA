@@ -193,6 +193,24 @@ function sinInstitucion(user, titulo, sub){
   dialogo("sinmuni", titulo, sub, `<div class="cap-f"><p class="hint" style="margin:0">${esc(user.email)}</p><div class="cap-acts"><button class="btn" type="button" data-act="salir">Salir</button></div></div>`);
 }
 /* entrar: viene de «Ingresar»; si la portada está a la vista, se pasa directo a la edición mientras cargan los datos. */
+/* Entrada del cliente: animación corta (2,8 s) de pantallas de medios que se recorren, como la búsqueda en línea de la portada
+   del sitio. Cubre la app mientras llegan los datos y se retira sola; con «reducir movimiento» no aparece. Los nombres son
+   los medios del catálogo que lee la cuenta. */
+const ANIM_ENTRADA_MS = 2400;
+function animEntrada(){
+  if ($("#entAnim") || (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches)) return;
+  let ms = []; try { ms = prMedios().map(m => m.n); } catch(e) {}
+  const total = ms.length || 0, paso = Math.max(1, Math.floor(total / 12)), nombres = Array.from({length: 12}, (_, i) => ms[(i * paso) % (total || 1)] || "Medio");
+  const o = document.createElement("div"); o.id = "entAnim"; o.className = "ea"; o.setAttribute("role", "status");
+  o.innerHTML = `<div class="ea-in"><p class="ea-marca"><span class="pd-mk" aria-hidden="true"><i></i><i></i><i></i></span><span>Pregon<b>IA</b></span></p>
+    <div class="ea-grilla" aria-hidden="true">${nombres.map((n, i) => `<div class="ea-p" style="--i:${i}"><b>${esc(n)}</b><i></i><i></i><i></i></div>`).join("")}<span class="ea-barra"></span></div>
+    <p class="ea-txt">Leyendo <b id="eaN">0</b>${total ? " medios de tu territorio" : " medios"}…</p></div>`;
+  document.body.appendChild(o);
+  const n = $("#eaN"), t0 = performance.now(), fin = total || 128;
+  const cuenta = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / (ANIM_ENTRADA_MS - 500)); n.textContent = Math.round(fin * (1 - Math.pow(1 - p, 2))); if (p < 1) requestAnimationFrame(cuenta); };
+  requestAnimationFrame(cuenta);
+  setTimeout(() => { n.textContent = fin; o.classList.add("sale"); setTimeout(() => o.remove(), 420); }, ANIM_ENTRADA_MS);
+}
 async function entrarPiloto(user, entrar){
   const {data: perfil, error} = await leerPerfil(user);
   if (error || !perfil || !perfil.municipios) return sinInstitucion(user, "Tu cuenta aún no tiene institución", "Ingresaste bien, pero falta asignarte un municipio o una autoridad, y un rol. Pídeselo a ALTKimia o al administrador del piloto.");
@@ -208,6 +226,7 @@ async function entrarPiloto(user, entrar){
   MODO = {...MODO, cargando: true, inicio: Date.now()};  // pantalla de lectura, no la demostración, mientras llegan sus datos
   pintarAcceso();
   if ((entrar || /[?&]sin-portada\b/.test(location.search)) && !$("#portada").hidden) salirPortada();  // ?sin-portada llega desde un aviso
+  if (entrar) animEntrada();  // al ingresar: los medios de la cuenta «se leen» un instante y luego se abre la edición
   render();
   if (typeof avisosAlEntrar === "function") await avisosAlEntrar();
   try { await cargarDatosPiloto(); toast(`Hola, ${(perfil.nombre || "").split(" ")[0] || "bienvenido"}. Estás en el piloto de ${PILOTO.muni.nombre}.`); if (typeof guiaIOSAuto === "function") guiaIOSAuto(); }

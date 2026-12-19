@@ -2162,6 +2162,25 @@ body.cliente .tools{flex:none}
   :root[data-theme="editorial"] .ini-kpi{transition:background .2s}
   .live-dot,.topbar .dot{animation:mvLatido 2.4s ease-out infinite}
 }
+/* Entrada del cliente: pantallas de medios que se recorren antes de abrir la edición */
+.ea{position:fixed;inset:0;z-index:110;background:var(--bg);display:grid;place-items:center;padding:24px;transition:opacity .4s ease,transform .4s var(--ease-out,ease)}
+.ea.sale{opacity:0;transform:scale(1.03);pointer-events:none}
+.ea-in{width:min(560px,100%);display:grid;gap:22px;justify-items:center}
+.ea-marca{margin:0;display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:650;font-size:26px;letter-spacing:-.022em;color:var(--ink)}
+.ea-marca b{color:var(--accent);font-weight:650}
+.ea-grilla{position:relative;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ea-p{background:var(--surface);border:1px solid var(--card-line,var(--line));border-radius:10px;padding:9px 10px 11px;display:grid;gap:6px;min-width:0;box-shadow:var(--shadow);
+  animation:eaEntra .45s var(--ease-out,ease) both,eaLuz 2.4s ease both;animation-delay:calc(var(--i) * 45ms),calc(.35s + var(--i) * 130ms)}
+.ea-p b{font-family:var(--f-news);font-weight:700;font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ea-p i{display:block;height:5px;border-radius:3px;background:var(--track);opacity:.6}
+.ea-p i:nth-of-type(2){width:82%}.ea-p i:nth-of-type(3){width:58%}
+.ea-barra{position:absolute;top:-6px;bottom:-6px;left:0;width:3px;border-radius:3px;background:var(--accent);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 16%,transparent);animation:eaBarre 1.1s cubic-bezier(.65,0,.35,1) .3s 2 alternate both}
+.ea-txt{margin:0;font-size:14px;color:var(--muted)}
+.ea-txt b{color:var(--ink);font-variant-numeric:tabular-nums}
+@keyframes eaEntra{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes eaLuz{0%,100%{border-color:var(--card-line,var(--line))}12%{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}30%{border-color:var(--card-line,var(--line))}}
+@keyframes eaBarre{from{left:0}to{left:calc(100% - 3px)}}
+@media (max-width:520px){.ea-grilla{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><pattern id="pat-pos" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" style="fill:var(--pos)"/></pattern></defs></svg>
@@ -6562,7 +6581,7 @@ mostrarPortada(!/[?&](sin-portada|ingresar)\b/.test(location.search) || !pruebaV
    /version.json; si hay una versión publicada más nueva, se recarga al volver a ella, o en cuanto no haya nada a medio
    escribir ni un diálogo abierto. La versión la pone scripts/build.py (resumen del archivo publicado). */
 (() => {
-  const V = "08c218b89dbc", K = "app";
+  const V = "df7b5e2c333e", K = "app";
   if (/^__/.test(V) || !/^https?:$/.test(location.protocol)) return;
   let nueva = false;
   const ocupado = () => { const a = document.activeElement;
@@ -7658,6 +7677,24 @@ function sinInstitucion(user, titulo, sub){
   dialogo("sinmuni", titulo, sub, `<div class="cap-f"><p class="hint" style="margin:0">${esc(user.email)}</p><div class="cap-acts"><button class="btn" type="button" data-act="salir">Salir</button></div></div>`);
 }
 /* entrar: viene de «Ingresar»; si la portada está a la vista, se pasa directo a la edición mientras cargan los datos. */
+/* Entrada del cliente: animación corta (2,8 s) de pantallas de medios que se recorren, como la búsqueda en línea de la portada
+   del sitio. Cubre la app mientras llegan los datos y se retira sola; con «reducir movimiento» no aparece. Los nombres son
+   los medios del catálogo que lee la cuenta. */
+const ANIM_ENTRADA_MS = 2400;
+function animEntrada(){
+  if ($("#entAnim") || (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches)) return;
+  let ms = []; try { ms = prMedios().map(m => m.n); } catch(e) {}
+  const total = ms.length || 0, paso = Math.max(1, Math.floor(total / 12)), nombres = Array.from({length: 12}, (_, i) => ms[(i * paso) % (total || 1)] || "Medio");
+  const o = document.createElement("div"); o.id = "entAnim"; o.className = "ea"; o.setAttribute("role", "status");
+  o.innerHTML = `<div class="ea-in"><p class="ea-marca"><span class="pd-mk" aria-hidden="true"><i></i><i></i><i></i></span><span>Pregon<b>IA</b></span></p>
+    <div class="ea-grilla" aria-hidden="true">${nombres.map((n, i) => `<div class="ea-p" style="--i:${i}"><b>${esc(n)}</b><i></i><i></i><i></i></div>`).join("")}<span class="ea-barra"></span></div>
+    <p class="ea-txt">Leyendo <b id="eaN">0</b>${total ? " medios de tu territorio" : " medios"}…</p></div>`;
+  document.body.appendChild(o);
+  const n = $("#eaN"), t0 = performance.now(), fin = total || 128;
+  const cuenta = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / (ANIM_ENTRADA_MS - 500)); n.textContent = Math.round(fin * (1 - Math.pow(1 - p, 2))); if (p < 1) requestAnimationFrame(cuenta); };
+  requestAnimationFrame(cuenta);
+  setTimeout(() => { n.textContent = fin; o.classList.add("sale"); setTimeout(() => o.remove(), 420); }, ANIM_ENTRADA_MS);
+}
 async function entrarPiloto(user, entrar){
   const {data: perfil, error} = await leerPerfil(user);
   if (error || !perfil || !perfil.municipios) return sinInstitucion(user, "Tu cuenta aún no tiene institución", "Ingresaste bien, pero falta asignarte un municipio o una autoridad, y un rol. Pídeselo a ALTKimia o al administrador del piloto.");
@@ -7673,6 +7710,7 @@ async function entrarPiloto(user, entrar){
   MODO = {...MODO, cargando: true, inicio: Date.now()};  // pantalla de lectura, no la demostración, mientras llegan sus datos
   pintarAcceso();
   if ((entrar || /[?&]sin-portada\b/.test(location.search)) && !$("#portada").hidden) salirPortada();  // ?sin-portada llega desde un aviso
+  if (entrar) animEntrada();  // al ingresar: los medios de la cuenta «se leen» un instante y luego se abre la edición
   render();
   if (typeof avisosAlEntrar === "function") await avisosAlEntrar();
   try { await cargarDatosPiloto(); toast(`Hola, ${(perfil.nombre || "").split(" ")[0] || "bienvenido"}. Estás en el piloto de ${PILOTO.muni.nombre}.`); if (typeof guiaIOSAuto === "function") guiaIOSAuto(); }
