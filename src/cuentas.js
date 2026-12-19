@@ -294,7 +294,7 @@ function insCuerpo(){
   } else if (vencida) {
     cuerpo = `<div class="ent-tit"><span class="ent-pasoT">Prueba gratis</span><h2 id="insT" tabindex="-1">Tu prueba terminó</h2>
         <p>Gracias por probar PregonIA. Para seguir recibiendo tu prensa, agenda una demostración y te mostramos los planes.</p></div>
-      <a class="btn alt ent-cta" href="https://www.pregonia.cl/#contacto">Agendar demostración</a>
+      <a class="btn alt ent-cta" href="https://www.pregonia.cl/#oferta">Agendar demostración</a>
       <p class="ent-nota">¿Otra persona o institución quiere probar en este equipo? <button type="button" class="ent-link ins-link" data-act="ins-nueva">Activar la prueba con otro correo</button>.</p>`;
     pie = "";
   } else {

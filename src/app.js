@@ -2384,6 +2384,7 @@ var ptVideo = (() => {
   return {pausar(){ if (v && !v.paused) v.pause(); }};
 })();
 render();
+if (/[?&](prueba|ingresar)\b/.test(location.search)) document.body.classList.add("pt-min");  // viene de la página del servicio: directo al acceso, sin la portada completa
 mostrarPortada(!/[?&](sin-portada|ingresar)\b/.test(location.search) || !pruebaVigente());  // sin prueba vigente, la portada (el piloto entra al restaurar la sesión)  // ?ingresar llega desde /servicio: va directo al acceso de clientes
 /* Actualización automática de la app instalada: al volver a la app (o cada 5 minutos con la app a la vista) revisa
    /version.json; si hay una versión publicada más nueva, se recarga al volver a ella, o en cuanto no haya nada a medio

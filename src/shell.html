@@ -1251,6 +1251,10 @@ body.hp-on{overflow:hidden}
 .pt-note a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 @media (min-width:821px){ .portada::after{background:linear-gradient(90deg,rgba(8,11,18,.88) 0%,rgba(8,11,18,.72) 34%,rgba(8,11,18,.18) 58%,rgba(8,11,18,0) 100%),linear-gradient(180deg,rgba(8,11,18,.12) 0%,rgba(8,11,18,0) 30%,rgba(8,11,18,.08) 72%,rgba(8,11,18,.55) 100%),linear-gradient(0deg,rgba(21,101,192,.10),rgba(21,101,192,0) 50%)} }
 body.pt-on{overflow:hidden}
+/* Llegada directa desde la página del servicio (/?prueba o /?ingresar): la portada queda solo como acceso (marca y botones),
+   sin repetir el titular, los medios, el video ni las columnas que ya vio allá. */
+body.pt-min .pd-lema,body.pt-min .pd-desc,body.pt-min .pd-cuerpo>:not(.pd-acts):not(.pd-piloto){display:none}
+body.pt-min .pd-cuerpo{align-content:center;min-height:38vh}
 @media (max-width:820px){ .portada::before{background-position:66% 40%} .pt-in{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))} .pt-note{left:max(24px,env(safe-area-inset-left,0px));right:auto;text-align:left} .pt-go{width:100%;justify-content:center} .pt-kick{letter-spacing:.13em;font-size:12px} .pt-note{right:max(24px,env(safe-area-inset-right,0px))} .pt-sub{font-size:14.5px} }
 @media (prefers-reduced-motion: reduce){ .portada::before{animation:none;transform:none} .pt-go{transition:none} }
 
@@ -2107,7 +2111,7 @@ body.cliente .tools{flex:none}
       </figure>
       <div class="pd-acts">
         <button class="pd-go" id="ptGo" type="button"><span id="ptGoTx">Prueba gratis</span> <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-        <a class="pd-go pd-alt" id="ptDemo" href="https://www.pregonia.cl/#contacto">Agendar demostración</a>
+        <a class="pd-go pd-alt" id="ptDemo" href="https://www.pregonia.cl/#oferta">Agendar demostración</a>
       </div>
       <p class="pd-piloto" id="ptPiloto">¿Quieres PregonIA en tu institución? <a href="https://www.pregonia.cl/">Conoce el servicio y sus planes</a></p>
       <div class="pd-cols">
