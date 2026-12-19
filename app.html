@@ -2201,6 +2201,7 @@ body.cliente .tools{flex:none}
       </figure>
       <div class="pd-acts">
         <button class="pd-go" id="ptGo" type="button"><span id="ptGoTx">Prueba gratis</span> <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button class="pd-go pd-alt" id="ptIn2" type="button" data-act="login" hidden>Acceso clientes</button>
         <a class="pd-go pd-alt" id="ptDemo" href="https://www.pregonia.cl/#oferta">Agendar demostración</a>
       </div>
       <p class="pd-piloto" id="ptPiloto">¿Quieres PregonIA en tu institución? <a href="https://www.pregonia.cl/">Conoce el servicio y sus planes</a></p>
@@ -6509,6 +6510,7 @@ function pintarAccesoPortada(){
   const pl = typeof PILOTO !== "undefined" && PILOTO, dentro = !!(pl && pl.activo);
   $("#ptGoTx").textContent = dentro ? "Entrar a mi edición" : pruebaVigente() ? "Continuar mi prueba" : "Prueba gratis";
   $("#ptIn").hidden = dentro || !(pl && pl.disponible);
+  { const i2 = $("#ptIn2"); if (i2) i2.hidden = dentro || !(pl && pl.disponible); }  // el mismo ingreso, a la vista junto a los botones
   const mesa = $("#ptMesa"); if (mesa) mesa.hidden = !dentro;  // la mesa de redacción es herramienta interna: solo con sesión de cliente
   const out = $("#ptOut"); if (out) { const prueba = !dentro && pruebaVigente(); out.hidden = !(dentro || prueba); out.dataset.act = dentro ? "salir" : "salir-prueba"; out.lastChild.textContent = dentro ? "Cerrar sesión" : "Salir de la prueba"; }  // sin Supabase configurado (por ejemplo, el archivo suelto) no hay a qué ingresar
   $("#ptPiloto").hidden = dentro;
@@ -6581,7 +6583,7 @@ mostrarPortada(!/[?&](sin-portada|ingresar)\b/.test(location.search) || !pruebaV
    /version.json; si hay una versión publicada más nueva, se recarga al volver a ella, o en cuanto no haya nada a medio
    escribir ni un diálogo abierto. La versión la pone scripts/build.py (resumen del archivo publicado). */
 (() => {
-  const V = "df7b5e2c333e", K = "app";
+  const V = "6b0ad982f4c9", K = "app";
   if (/^__/.test(V) || !/^https?:$/.test(location.protocol)) return;
   let nueva = false;
   const ocupado = () => { const a = document.activeElement;
@@ -7873,6 +7875,13 @@ setInterval(() => { if (PILOTO.activo && (document.visibilityState === "visible"
     if (!session) abrirLogin();
   }
 })().catch(() => {}).finally(() => {
+  // Llegó por «Acceso clientes» (/?ingresar) pero el ingreso no está disponible (sin configuración de cuentas en este entorno,
+  // o sin red hacia el servicio de cuentas): se dice, en vez de dejar la pantalla sin explicación.
+  if (/[?&]ingresar\b/.test(location.search) && !PILOTO.disponible) {
+    const resto = location.search.slice(1).split("&").filter(x => x && !/^ingresar(=|$)/.test(x)).join("&");
+    history.replaceState(null, "", location.pathname + (resto ? "?" + resto : "") + location.hash);
+    dialogo("sinacc", "El acceso de clientes no está disponible aquí", "Este sitio no pudo conectarse con el servicio de cuentas.", `<p style="margin:0 0 12px">Si eres cliente, ingresa desde <a href="https://pregonia.cl/?ingresar">pregonia.cl</a>. Si el problema sigue, escríbenos a <a href="mailto:soporte@altkimia.cl">soporte@altkimia.cl</a>.</p><div class="cap-acts"><button class="btn" type="button" data-act="dlg-close">Cerrar</button></div>`);
+  }
   // Enlace /?prueba (botón «Prueba gratis» de la página del servicio): sin sesión, aviso legal e inscripción sobre la portada.
   // Corre también si la sesión de clientes no está disponible (sin configuración o sin red hacia Supabase).
   if (!/[?&]prueba\b/.test(location.search)) return;

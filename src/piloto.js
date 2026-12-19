@@ -389,6 +389,13 @@ setInterval(() => { if (PILOTO.activo && (document.visibilityState === "visible"
     if (!session) abrirLogin();
   }
 })().catch(() => {}).finally(() => {
+  // Llegó por «Acceso clientes» (/?ingresar) pero el ingreso no está disponible (sin configuración de cuentas en este entorno,
+  // o sin red hacia el servicio de cuentas): se dice, en vez de dejar la pantalla sin explicación.
+  if (/[?&]ingresar\b/.test(location.search) && !PILOTO.disponible) {
+    const resto = location.search.slice(1).split("&").filter(x => x && !/^ingresar(=|$)/.test(x)).join("&");
+    history.replaceState(null, "", location.pathname + (resto ? "?" + resto : "") + location.hash);
+    dialogo("sinacc", "El acceso de clientes no está disponible aquí", "Este sitio no pudo conectarse con el servicio de cuentas.", `<p style="margin:0 0 12px">Si eres cliente, ingresa desde <a href="https://pregonia.cl/?ingresar">pregonia.cl</a>. Si el problema sigue, escríbenos a <a href="mailto:soporte@altkimia.cl">soporte@altkimia.cl</a>.</p><div class="cap-acts"><button class="btn" type="button" data-act="dlg-close">Cerrar</button></div>`);
+  }
   // Enlace /?prueba (botón «Prueba gratis» de la página del servicio): sin sesión, aviso legal e inscripción sobre la portada.
   // Corre también si la sesión de clientes no está disponible (sin configuración o sin red hacia Supabase).
   if (!/[?&]prueba\b/.test(location.search)) return;

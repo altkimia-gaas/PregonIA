@@ -2337,6 +2337,7 @@ function pintarAccesoPortada(){
   const pl = typeof PILOTO !== "undefined" && PILOTO, dentro = !!(pl && pl.activo);
   $("#ptGoTx").textContent = dentro ? "Entrar a mi edición" : pruebaVigente() ? "Continuar mi prueba" : "Prueba gratis";
   $("#ptIn").hidden = dentro || !(pl && pl.disponible);
+  { const i2 = $("#ptIn2"); if (i2) i2.hidden = dentro || !(pl && pl.disponible); }  // el mismo ingreso, a la vista junto a los botones
   const mesa = $("#ptMesa"); if (mesa) mesa.hidden = !dentro;  // la mesa de redacción es herramienta interna: solo con sesión de cliente
   const out = $("#ptOut"); if (out) { const prueba = !dentro && pruebaVigente(); out.hidden = !(dentro || prueba); out.dataset.act = dentro ? "salir" : "salir-prueba"; out.lastChild.textContent = dentro ? "Cerrar sesión" : "Salir de la prueba"; }  // sin Supabase configurado (por ejemplo, el archivo suelto) no hay a qué ingresar
   $("#ptPiloto").hidden = dentro;
