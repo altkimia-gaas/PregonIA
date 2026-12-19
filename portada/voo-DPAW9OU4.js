@@ -1,1 +1,0 @@
-import"./index-DIfpPBY2.js";function e(e,t,n){let r=document.querySelector(`.ponto-voo`),i=!1,a=e=>{e!==i&&(i=e,e||(r.style.opacity=`0`))};return{quadro(){a(!1),n.pousar(!0)}}}export{e as criarVoo};
