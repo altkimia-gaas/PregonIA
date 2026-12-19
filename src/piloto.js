@@ -45,6 +45,7 @@ function pintarPiloto(){
 
 /* Diálogos: ingreso, nueva contraseña y cuenta sin institución */
 function dialogo(id, titulo, sub, cuerpo){
+  if (typeof animEntrada === "function" && animEntrada.listo) animEntrada.listo(true);  // un diálogo necesita la pantalla: la animación de entrada se retira
   cerrarDialogo();
   const ov = document.createElement("div"); ov.className = "vid-back"; ov.id = "dlgBack";
   ov.innerHTML = `<section class="vid cap dlg" role="dialog" aria-modal="true" aria-labelledby="${id}T"><header class="vid-h"><div><h2 id="${id}T">${titulo}</h2><p>${sub}</p></div><button class="btn ghost" type="button" data-act="dlg-close" aria-label="Cerrar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>${cuerpo}</section>`;
@@ -95,7 +96,7 @@ async function ingresar(e){
   const {data, error} = await PILOTO.sb.auth.signInWithPassword({email: correo, password: clave});
   if (error) { ok.disabled = false; ok.textContent = "Ingresar"; return errorEn("#lgErr", /invalid/i.test(error.message) ? "Correo o contraseña incorrectos." : "No se pudo ingresar: " + error.message, "#lgClave"); }
   claveGuardar(correo, clave, data.user.user_metadata && data.user.user_metadata.full_name);
-  animEntrada(); cerrarDialogo(); await entrarPiloto(data.user, true);  // la animación cubre la pantalla apenas se aceptan las credenciales
+  animEntrada(); cerrarDialogo(); try { await entrarPiloto(data.user, true); } finally { animEntrada.listo(); }  // la animación cubre la pantalla apenas se aceptan las credenciales
 }
 async function guardarClave(e){
   e.preventDefault();
@@ -197,7 +198,7 @@ function sinInstitucion(user, titulo, sub){
 /* Entrada del cliente: animación corta (2,8 s) de pantallas de medios que se recorren, como la búsqueda en línea de la portada
    del sitio. Cubre la app mientras llegan los datos y se retira sola; con «reducir movimiento» no aparece. Los nombres son
    los medios del catálogo que lee la cuenta. */
-const ANIM_ENTRADA_MS = 2400;
+const ANIM_ENTRADA_MS = 1100;  // mínimo en pantalla; se retira apenas la edición está lista (tope: 6 s)
 function animEntrada(){
   if (animEntrada.hecha) return; animEntrada.hecha = true;  // una vez por ingreso
   if ($("#entAnim") || (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches)) return;
@@ -209,10 +210,15 @@ function animEntrada(){
     <p class="ea-txt">Leyendo <b id="eaN">0</b>${total ? " medios de tu territorio" : " medios"}…</p></div>`;
   document.body.appendChild(o);
   const n = $("#eaN"), t0 = performance.now(), fin = total || 128;
-  const cuenta = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / (ANIM_ENTRADA_MS - 500)); n.textContent = Math.round(fin * (1 - Math.pow(1 - p, 2))); if (p < 1) requestAnimationFrame(cuenta); };
+  const cuenta = t => { if (!n.isConnected) return; const p = Math.min(1, (t - t0) / (ANIM_ENTRADA_MS - 250)); n.textContent = Math.round(fin * (1 - Math.pow(1 - p, 2))); if (p < 1) requestAnimationFrame(cuenta); };
   requestAnimationFrame(cuenta);
-  setTimeout(() => { n.textContent = fin; o.classList.add("sale"); setTimeout(() => o.remove(), 420); }, ANIM_ENTRADA_MS);
+  let lista = false, minimo = false, fuera = false;
+  const salir = () => { if (fuera || !o.isConnected) return; fuera = true; n.textContent = fin; o.classList.add("sale"); setTimeout(() => o.remove(), 320); };
+  setTimeout(() => { minimo = true; if (lista) salir(); }, ANIM_ENTRADA_MS);
+  setTimeout(salir, 6000);
+  animEntrada.listo = ya => { lista = true; if (minimo || ya) salir(); };  // ya: de inmediato (un diálogo necesita la pantalla)
 }
+animEntrada.listo = () => {};
 async function entrarPiloto(user, entrar){
   const {data: perfil, error} = await leerPerfil(user);
   if (error || !perfil || !perfil.municipios) return sinInstitucion(user, "Tu cuenta aún no tiene institución", "Ingresaste bien, pero falta asignarte un municipio o una autoridad, y un rol. Pídeselo a ALTKimia o al administrador del piloto.");
@@ -383,7 +389,7 @@ setInterval(() => { if (PILOTO.activo && (document.visibilityState === "visible"
   PILOTO.sb.auth.onAuthStateChange(ev => { if (ev === "PASSWORD_RECOVERY") pedirClave("recovery"); });
   const {data: {session}} = await PILOTO.sb.auth.getSession();
   if (/access_token=|type=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#inicio");
-  if (session) { await entrarPiloto(session.user, /[?&]ingresar\b/.test(location.search)); if (tipoEnlace === "invite" || tipoEnlace === "recovery") pedirClave(tipoEnlace); }
+  if (session) { const ing = /[?&]ingresar\b/.test(location.search); if (ing) animEntrada(); try { await entrarPiloto(session.user, ing); } finally { animEntrada.listo(); } if (tipoEnlace === "invite" || tipoEnlace === "recovery") pedirClave(tipoEnlace); }
   // Enlace /?ingresar (desde la página del servicio): sin sesión abre el acceso de clientes; con sesión ya entró a su edición.
   if (/[?&]ingresar\b/.test(location.search)) {
     const resto = location.search.slice(1).split("&").filter(x => x && !/^ingresar(=|$)/.test(x)).join("&");
