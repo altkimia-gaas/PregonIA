@@ -1607,6 +1607,24 @@ async function compartir(b){
 
 /* Render y navegación */
 const VIEWFN = {inicio:vInicio, menciones:vMenciones, reportes:vReportes, comunicados:vComunicados, temas:vTemas, asistente:vAsistente, prioridades:vPrioridades, fuentes:vFuentes, consumo:vConsumo};
+/* Movimiento al cambiar de vista, de período o de cuenta: las piezas entran escalonadas y las cifras ruedan hasta su valor.
+   No corre en cada redibujo (filtros, clics), solo cuando cambia lo que se mira; respeta «reducir movimiento». */
+let mvClave = "";
+function mvEntrada(){
+  const v = $("#view"); if (!v) return;
+  const k = route() + "|" + tState.dias + "|" + S.org; if (k === mvClave) return; mvClave = k;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  v.querySelectorAll(".ini-card,.item,.ini-kpi,.card").forEach((el, i) => el.style.setProperty("--mv-i", Math.min(i, 10)));
+  v.classList.remove("mv"); void v.offsetWidth; v.classList.add("mv");
+  clearTimeout(mvEntrada.t); mvEntrada.t = setTimeout(() => v.classList.remove("mv"), 1500);
+  v.querySelectorAll(".ini-kpi .v .mono,.tile .big,.kpi .v").forEach(el => {
+    const txt = el.textContent.trim(); if (!/^\d{1,5}$/.test(txt) || el.children.length) return;
+    const fin = +txt, t0 = performance.now(); let listo = false;
+    const paso = t => { if (listo || !el.isConnected) return; const p = Math.min(1, (t - t0) / 750), e = 1 - Math.pow(1 - p, 3); el.textContent = p < 1 ? Math.round(fin * e) : txt; if (p < 1) requestAnimationFrame(paso); else listo = true; };
+    el.textContent = "0"; requestAnimationFrame(paso);
+    setTimeout(() => { if (!listo) { listo = true; if (el.isConnected) el.textContent = txt; } }, 1000);  // con la pestaña en segundo plano no hay cuadros: la cifra real nunca queda en cero
+  });
+}
 function render(focus){
   // Mientras se leen los medios no se muestra una portada a medias: va la pantalla de lectura (Ajustes sigue disponible).
   if (MODO.cargando && !isConfig(route())) { renderChrome(); $("#view").innerHTML = procesandoHtml(); cerrarMenu(); procesandoPaso(); return; }
@@ -1614,6 +1632,7 @@ function render(focus){
   if (!accesoApp()) { if ($("#portada")?.hidden) mostrarPortada(true); return; }
   if (!(PILOTO && PILOTO.activo) && MODO.tipo !== "real") { renderChrome(); $("#view").innerHTML = MODO.fallo ? falloHtml() : procesandoHtml(); cerrarMenu(); return; }
   renderChrome(); $("#view").innerHTML = (perAplica() ? `<div class="perbar">${perCtl()}</div>` : "") + (VIEWFN[route()] || vInicio)();
+  mvEntrada();
   cerrarMenu(); if ($("#view .shr")) cargarJsPDF().catch(() => {});
   { const pt = $("#portada"); if (pt && !pt.hidden) pintarMini(); }
   if (focus) { const h = $("#view h2"); if (h) h.focus({preventScroll:true}); }

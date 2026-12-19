@@ -15,7 +15,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
 <style>
 /* Identidad ALTKimia (manual de marca v1.0): oscura y técnica. Fondos Abyss/Void/Night, azul eléctrico solo para acción y énfasis
    (no más del 20% de la pantalla, nunca azul sobre azul), Inter para la interfaz y DM Mono para etiquetas y datos.
@@ -2104,6 +2104,64 @@ body.cliente .tools{flex:none}
 .repsel-acc .shr{margin:0;display:flex;gap:8px;padding-top:0;border-top:0}
 .repsel-acc .shr .lbl{display:none}
 @media (max-width:820px){ .repsel-op{position:relative;flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;scrollbar-width:none} .repsel-b,.repsel-mas select{white-space:nowrap} .repsel-acc{margin-left:0} }
+/* ───────── Unificación con la portada nueva (www.pregonia.cl) ─────────
+   Misma letra (Archivo), fondo papel, bordes finos y formas de la portada; movimiento de entrada al cambiar de vista.
+   La serifa queda solo para citar titulares de prensa. El semáforo de tono no cambia. Va al final para ganar por orden. */
+@font-face{font-family:"Archivo Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(/fuentes/archivo-latin-ext.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Archivo Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(/fuentes/archivo-latin.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root[data-theme="editorial"]{
+  --f-display:"Archivo Variable","Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:var(--f-display); --f-ui:var(--f-display);
+  --bg:#F5F5F2; --paper:#F5F5F2; --top:#F5F5F2; --surface:#FFFFFF; --surface-2:#EFEFEB;
+  --line:#DCDCD6; --card-line:#D2D2CB; --top-line:#DCDCD6; --track:#C9C9C4;
+  --shadow:0 1px 2px rgba(20,20,20,.04),0 6px 18px -10px rgba(20,20,20,.14);
+  --r:14px; --r-campo:10px; --ease-out:cubic-bezier(.22,1,.36,1);
+}
+:root[data-theme="editorial"][data-modo="oscuro"]{
+  --bg:#141414; --paper:#141414; --top:#141414; --surface:#1C1C1C; --surface-2:#242424;
+  --line:#303030; --card-line:#343434; --top-line:#303030;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px -12px rgba(0,0,0,.6);
+}
+/* Letra de marca en títulos, marca y cifras */
+:root[data-theme="editorial"] .logo,:root[data-theme="editorial"] .ini-tit,:root[data-theme="editorial"] .head h2,
+:root[data-theme="editorial"] .pr-t,:root[data-theme="editorial"] .pr-nm,:root[data-theme="editorial"] .fs-h h3,:root[data-theme="editorial"] .slogan,
+:root[data-theme="editorial"] .ini-kpi .v .mono,:root[data-theme="editorial"] .tile .big,:root[data-theme="editorial"] .kpi .v,
+:root[data-theme="editorial"] .ini-mov-k .v,.pd-nombre,.pd-titulo,.pd-cols h2,.pd-lema,.pd-bajada{font-family:var(--f-display);letter-spacing:-.022em}
+:root[data-theme="editorial"] .logo{font-weight:650;font-size:21px}
+:root[data-theme="editorial"] .logo b{font-weight:650}
+:root[data-theme="editorial"] .ini-tit{font-weight:600;border-left:0;padding-left:0;line-height:1.04;letter-spacing:-.03em}
+:root[data-theme="editorial"] .head h2{font-weight:600;border-left:0;padding-left:0}
+:root[data-theme="editorial"] .ini-kpi .v .mono,:root[data-theme="editorial"] .tile .big,:root[data-theme="editorial"] .kpi .v{font-weight:600;font-variant-numeric:tabular-nums}
+.pd-lema{font-style:normal}
+/* Superficies: tarjeta blanca sobre papel, borde fino y sombra suave */
+:root[data-theme="editorial"] .topbar{border-bottom:1px solid var(--line)}
+:root[data-theme="editorial"] .card,:root[data-theme="editorial"] .item,:root[data-theme="editorial"] .ini-card,
+:root[data-theme="editorial"] .cal-c,:root[data-theme="editorial"] .cal-i,:root[data-theme="editorial"] .clip-i{border-width:1px;border-color:var(--card-line);box-shadow:var(--shadow)}
+:root[data-theme="editorial"] .ini-card.cri,:root[data-theme="editorial"] .ini-card.pos,:root[data-theme="editorial"] .ini-card.grave,
+:root[data-theme="editorial"] .cal-c{border-top-width:1px}
+:root[data-theme="editorial"] .item.cri,:root[data-theme="editorial"] .item.resp{border-left-width:1px}
+:root[data-theme="editorial"] .ini-kpis{border-width:1px;box-shadow:var(--shadow);overflow:hidden}
+:root[data-theme="editorial"] .ini-kpi[data-on]{box-shadow:inset 0 -3px 0 var(--accent)}
+/* Formas: tres radios (campo, tarjeta, píldora) y bordes de 1px */
+:root[data-theme="editorial"] .btn{border-width:1px}
+:root[data-theme="editorial"] .org select,:root[data-theme="editorial"] .themebtn,:root[data-theme="editorial"] .helpbtn{border-width:1px}
+:root[data-theme="editorial"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),:root[data-theme="editorial"] textarea{border-radius:var(--r-campo)}
+/* Movimiento: entrada escalonada al cambiar de vista, tarjetas que responden y botones con pulso */
+@keyframes mvSube{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes mvCrece{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes mvLatido{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--live) 55%,transparent)}60%{box-shadow:0 0 0 7px transparent}}
+@media (prefers-reduced-motion:no-preference){
+  #view.mv > *{animation:mvSube .55s var(--ease-out) both}
+  #view.mv > :nth-child(2){animation-delay:.05s}#view.mv > :nth-child(3){animation-delay:.1s}#view.mv > :nth-child(4){animation-delay:.15s}#view.mv > :nth-child(n+5){animation-delay:.2s}
+  #view.mv .ini-card,#view.mv .item,#view.mv .ini-kpi,#view.mv .card{animation:mvSube .6s var(--ease-out) both;animation-delay:calc(.12s + var(--mv-i,0) * 55ms)}
+  #view.mv .segbar > *,#view.mv .bar > i{transform-origin:left center;animation:mvCrece .8s var(--ease-out) .25s both}
+  :root[data-theme="editorial"] .ini-card,:root[data-theme="editorial"] .item,:root[data-theme="editorial"] .card{transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out),border-color .25s}
+  :root[data-theme="editorial"] .ini-card:hover,:root[data-theme="editorial"] .item:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 45%,var(--card-line));box-shadow:0 2px 4px rgba(20,20,20,.05),0 14px 28px -14px rgba(20,20,20,.22)}
+  :root[data-theme="editorial"] .btn{transition:transform .15s var(--ease-out),background .2s,border-color .2s,color .2s}
+  :root[data-theme="editorial"] .btn:active{transform:scale(.97)}
+  :root[data-theme="editorial"] .ini-kpi{transition:background .2s}
+  .live-dot,.topbar .dot{animation:mvLatido 2.4s ease-out infinite}
+}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><pattern id="pat-pos" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" style="fill:var(--pos)"/></pattern></defs></svg>
@@ -5702,6 +5760,24 @@ async function compartir(b){
 
 /* Render y navegación */
 const VIEWFN = {inicio:vInicio, menciones:vMenciones, reportes:vReportes, comunicados:vComunicados, temas:vTemas, asistente:vAsistente, prioridades:vPrioridades, fuentes:vFuentes, consumo:vConsumo};
+/* Movimiento al cambiar de vista, de período o de cuenta: las piezas entran escalonadas y las cifras ruedan hasta su valor.
+   No corre en cada redibujo (filtros, clics), solo cuando cambia lo que se mira; respeta «reducir movimiento». */
+let mvClave = "";
+function mvEntrada(){
+  const v = $("#view"); if (!v) return;
+  const k = route() + "|" + tState.dias + "|" + S.org; if (k === mvClave) return; mvClave = k;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  v.querySelectorAll(".ini-card,.item,.ini-kpi,.card").forEach((el, i) => el.style.setProperty("--mv-i", Math.min(i, 10)));
+  v.classList.remove("mv"); void v.offsetWidth; v.classList.add("mv");
+  clearTimeout(mvEntrada.t); mvEntrada.t = setTimeout(() => v.classList.remove("mv"), 1500);
+  v.querySelectorAll(".ini-kpi .v .mono,.tile .big,.kpi .v").forEach(el => {
+    const txt = el.textContent.trim(); if (!/^\d{1,5}$/.test(txt) || el.children.length) return;
+    const fin = +txt, t0 = performance.now(); let listo = false;
+    const paso = t => { if (listo || !el.isConnected) return; const p = Math.min(1, (t - t0) / 750), e = 1 - Math.pow(1 - p, 3); el.textContent = p < 1 ? Math.round(fin * e) : txt; if (p < 1) requestAnimationFrame(paso); else listo = true; };
+    el.textContent = "0"; requestAnimationFrame(paso);
+    setTimeout(() => { if (!listo) { listo = true; if (el.isConnected) el.textContent = txt; } }, 1000);  // con la pestaña en segundo plano no hay cuadros: la cifra real nunca queda en cero
+  });
+}
 function render(focus){
   // Mientras se leen los medios no se muestra una portada a medias: va la pantalla de lectura (Ajustes sigue disponible).
   if (MODO.cargando && !isConfig(route())) { renderChrome(); $("#view").innerHTML = procesandoHtml(); cerrarMenu(); procesandoPaso(); return; }
@@ -5709,6 +5785,7 @@ function render(focus){
   if (!accesoApp()) { if ($("#portada")?.hidden) mostrarPortada(true); return; }
   if (!(PILOTO && PILOTO.activo) && MODO.tipo !== "real") { renderChrome(); $("#view").innerHTML = MODO.fallo ? falloHtml() : procesandoHtml(); cerrarMenu(); return; }
   renderChrome(); $("#view").innerHTML = (perAplica() ? `<div class="perbar">${perCtl()}</div>` : "") + (VIEWFN[route()] || vInicio)();
+  mvEntrada();
   cerrarMenu(); if ($("#view .shr")) cargarJsPDF().catch(() => {});
   { const pt = $("#portada"); if (pt && !pt.hidden) pintarMini(); }
   if (focus) { const h = $("#view h2"); if (h) h.focus({preventScroll:true}); }
@@ -6485,7 +6562,7 @@ mostrarPortada(!/[?&](sin-portada|ingresar)\b/.test(location.search) || !pruebaV
    /version.json; si hay una versión publicada más nueva, se recarga al volver a ella, o en cuanto no haya nada a medio
    escribir ni un diálogo abierto. La versión la pone scripts/build.py (resumen del archivo publicado). */
 (() => {
-  const V = "71a10082465e", K = "app";
+  const V = "e0f4c9dbbbd8", K = "app";
   if (/^__/.test(V) || !/^https?:$/.test(location.protocol)) return;
   let nueva = false;
   const ocupado = () => { const a = document.activeElement;
