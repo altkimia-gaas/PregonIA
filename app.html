@@ -6562,7 +6562,7 @@ mostrarPortada(!/[?&](sin-portada|ingresar)\b/.test(location.search) || !pruebaV
    /version.json; si hay una versión publicada más nueva, se recarga al volver a ella, o en cuanto no haya nada a medio
    escribir ni un diálogo abierto. La versión la pone scripts/build.py (resumen del archivo publicado). */
 (() => {
-  const V = "e0f4c9dbbbd8", K = "app";
+  const V = "08c218b89dbc", K = "app";
   if (/^__/.test(V) || !/^https?:$/.test(location.protocol)) return;
   let nueva = false;
   const ocupado = () => { const a = document.activeElement;
@@ -7827,7 +7827,7 @@ setInterval(() => { if (PILOTO.activo && (document.visibilityState === "visible"
   PILOTO.sb.auth.onAuthStateChange(ev => { if (ev === "PASSWORD_RECOVERY") pedirClave("recovery"); });
   const {data: {session}} = await PILOTO.sb.auth.getSession();
   if (/access_token=|type=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#inicio");
-  if (session) { await entrarPiloto(session.user); if (tipoEnlace === "invite" || tipoEnlace === "recovery") pedirClave(tipoEnlace); }
+  if (session) { await entrarPiloto(session.user, /[?&]ingresar\b/.test(location.search)); if (tipoEnlace === "invite" || tipoEnlace === "recovery") pedirClave(tipoEnlace); }
   // Enlace /?ingresar (desde la página del servicio): sin sesión abre el acceso de clientes; con sesión ya entró a su edición.
   if (/[?&]ingresar\b/.test(location.search)) {
     const resto = location.search.slice(1).split("&").filter(x => x && !/^ingresar(=|$)/.test(x)).join("&");
