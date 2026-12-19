@@ -51,7 +51,7 @@ function dialogo(id, titulo, sub, cuerpo){
   dialogo.origen = document.activeElement; document.body.appendChild(ov); document.body.classList.add("vid-on");
   const f = ov.querySelector("input, button.btn:not(.ghost)"); if (f) f.focus();
 }
-function cerrarDialogo(){ const o = $("#dlgBack"); if (!o) return; if (aceptacion.pend) { const r = aceptacion.pend; aceptacion.pend = null; r(false); } if (avisoLegal.pend) { const r = avisoLegal.pend; avisoLegal.pend = null; r(false); } o.remove(); document.body.classList.remove("vid-on"); if (dialogo.origen && dialogo.origen.isConnected) dialogo.origen.focus(); }
+function cerrarDialogo(){ const o = $("#dlgBack"); if (!o) return; if (aceptacion.pend) { const r = aceptacion.pend; aceptacion.pend = null; r(false); } if (avisoLegal.pend) { const r = avisoLegal.pend; avisoLegal.pend = null; r(false); } o.remove(); document.body.classList.remove("vid-on", "pt-ing"); if (dialogo.origen && dialogo.origen.isConnected) dialogo.origen.focus(); }
 /* Claves guardadas en el dispositivo. Los formularios llevan name y autocomplete para que el administrador de contraseñas
    del teléfono o del navegador (Google, iCloud, Samsung, Microsoft) ofrezca guardarla y la complete sola la próxima vez;
    en Chrome, Edge y Android además se guarda y se completa con la Credential Management API.
@@ -59,6 +59,7 @@ function cerrarDialogo(){ const o = $("#dlgBack"); if (!o) return; if (aceptacio
 async function claveGuardar(correo, clave, nombre){ try { if (window.PasswordCredential && navigator.credentials && correo && clave) await navigator.credentials.store(new PasswordCredential({id: correo, password: clave, name: nombre || correo})); } catch(e) {} }
 async function claveRecordada(){ try { if (!window.PasswordCredential || !navigator.credentials) return null; const c = await navigator.credentials.get({password: true, mediation: "optional"}); return c && c.type === "password" && c.password ? c : null; } catch(e) { return null; } }
 function abrirLogin(){
+  document.body.classList.add("pt-ing");  // mientras se piden las credenciales, detrás queda solo la marca (no la pantalla de entrada)
   dialogo("login", "Ingresar a PregonIA", "Para los equipos de municipios y autoridades clientes. Si aún no tienes cuenta, pide una invitación a ALTKimia.", `
     <form class="cap-f" id="loginForm" method="post" action="/" autocomplete="on" novalidate>
       <label class="cap-l">Correo<input id="lgCorreo" name="username" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required></label>
@@ -94,7 +95,7 @@ async function ingresar(e){
   const {data, error} = await PILOTO.sb.auth.signInWithPassword({email: correo, password: clave});
   if (error) { ok.disabled = false; ok.textContent = "Ingresar"; return errorEn("#lgErr", /invalid/i.test(error.message) ? "Correo o contraseña incorrectos." : "No se pudo ingresar: " + error.message, "#lgClave"); }
   claveGuardar(correo, clave, data.user.user_metadata && data.user.user_metadata.full_name);
-  cerrarDialogo(); await entrarPiloto(data.user, true);
+  animEntrada(); cerrarDialogo(); await entrarPiloto(data.user, true);  // la animación cubre la pantalla apenas se aceptan las credenciales
 }
 async function guardarClave(e){
   e.preventDefault();
@@ -198,6 +199,7 @@ function sinInstitucion(user, titulo, sub){
    los medios del catálogo que lee la cuenta. */
 const ANIM_ENTRADA_MS = 2400;
 function animEntrada(){
+  if (animEntrada.hecha) return; animEntrada.hecha = true;  // una vez por ingreso
   if ($("#entAnim") || (window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches)) return;
   let ms = []; try { ms = prMedios().map(m => m.n); } catch(e) {}
   const total = ms.length || 0, paso = Math.max(1, Math.floor(total / 12)), nombres = Array.from({length: 12}, (_, i) => ms[(i * paso) % (total || 1)] || "Medio");
