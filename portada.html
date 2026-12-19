@@ -2,6 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <script>
+  /* El inicio de pregonia.cl es esta página. Lo que es de la aplicación sigue a /app: rutas de la edición (#inicio, #menciones…),
+     enlaces de acceso de Supabase (#access_token, type=recovery) y la aplicación instalada en el teléfono. */
+  (function(){var h=location.hash,s=location.search,app=/^#(inicio|menciones|reportes|comunicados|temas|asistente|prioridades|fuentes)\b/.test(h)||/access_token=|[#&]type=|error_description=/.test(h),
+    pwa=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+    if((app||pwa)&&(location.pathname==="/"||location.pathname==="/portada"))location.replace((/(^|\.)pregonia\.cl$/.test(location.hostname)?"https://pregonia.cl/app":"/app")+s+h);})();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PregonIA · Monitoreo de prensa para instituciones y autoridades públicas</title>
   <meta name="description" content="PregonIA lee más de 130 medios nacionales, regionales y comunales, te avisa a tiempo, te dice qué hacer y te deja la respuesta lista. Para municipios, parlamentarios y autoridades.">

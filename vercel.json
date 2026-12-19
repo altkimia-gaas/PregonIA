@@ -109,7 +109,7 @@
     },
     {
       "source": "/",
-      "destination": "/servicio.html"
+      "destination": "/portada.html"
     },
     {
       "source": "/compartir",
