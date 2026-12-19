@@ -1,0 +1,1 @@
+var e=[[`Valparaíso`,-33.05,-71.62],[`Antofagasta`,-23.65,-70.4]],t={lonInicio:-112,lonFim:-70,inclina:-.36,falha:null};export{e as n,t};

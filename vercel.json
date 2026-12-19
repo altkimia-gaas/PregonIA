@@ -116,6 +116,10 @@
       "destination": "/api/compartir"
     },
     {
+      "source": "/portada",
+      "destination": "/portada.html"
+    },
+    {
       "source": "/servicio",
       "destination": "/servicio.html"
     },
