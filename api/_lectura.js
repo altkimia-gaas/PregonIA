@@ -311,7 +311,7 @@ export async function leerCatalogo(region = null){
       const filtrados = ms.filter(m => FILTROS[m.id]), resto = ms.find(m => !FILTROS[m.id]);
       // El grupo se lee con el método de su medio padre (una edición filtrada comparte la fuente del padre).
       const base = resto || ms[0], its = await leerFuente(url, {...base, lector: /^sitemap(_mensual)?$/.test(base.metodo) ? "sitemap" : ""});
-      return its.map(x => { const f = filtrados.find(m => FILTROS[m.id](x.url)); const m = f || resto; return m ? { ...x, m } : null; }).filter(Boolean);
+      return its.map(x => { const f = filtrados.find(m => FILTROS[m.id](x.url)); const m = f || resto; return m ? { ...x, m: edicionDe(x.url, m) } : null; }).filter(Boolean);
     } catch(e) { ms.forEach(m => errores.push(m.nombre)); return []; }
   }))).flat();
   const of = await oficiales;
@@ -334,7 +334,27 @@ function otroMedio(d, nombre){
   return RE_REGION.test(norm(nombre + " " + d)) ? OTRO_REG : OTRO_NAC;
 }
 const FICHA_COMUN = new Set([INST, OTRO_NAC, OTRO_REG].filter(Boolean));
-CATALOGO.forEach(m => { const d = dominio(m.url); if (d) porDominio.set(d, m); porNombre.set(norm(m.nombre), m); });
+/* Un dominio con varias ediciones en el catálogo (BioBioChile y sus regiones, SoyChile y sus ciudades) no dice cuál publicó la nota:
+   queda el medio general. En SoyChile y en las redes sociales tampoco hay un medio general que sirva: van a la ficha común regional,
+   salvo que la misma nota se haya leído directo del medio (ver precisarMedio). */
+const EDICIONES = new Map();
+CATALOGO.forEach(m => { const d = dominio(m.url); if (d) EDICIONES.set(d, (EDICIONES.get(d) || []).concat(m)); porNombre.set(norm(m.nombre), m); });
+const SOY = "soychile.cl", SIN_GENERAL = new Set([SOY, "facebook.com", "instagram.com"]);
+EDICIONES.forEach((l, d) => porDominio.set(d, SIN_GENERAL.has(d) ? OTRO_REG : l.find(m => m.ambito === "nacional") || l[0]));
+/* Cada portada de SoyChile mezcla notas de todas sus ciudades; la dirección dice de cuál es (soychile.cl/san-antonio/…). */
+const SOY_GENERAL = (EDICIONES.get(SOY) || []).find(m => m.ambito === "nacional");
+const SOY_CIUDAD = new Map((EDICIONES.get(SOY) || []).filter(m => m !== SOY_GENERAL).map(m => [new URL(m.url).pathname.split("/")[1].toLowerCase(), m]));
+export function edicionDe(url, m){
+  if (dominio(url) !== SOY || !SOY_GENERAL) return m;
+  return SOY_CIUDAD.get((new URL(url).pathname.split("/")[1] || "").toLowerCase()) || SOY_GENERAL;
+}
+/* Google News solo entrega el dominio: si la misma nota se leyó directo del medio, se queda con esa edición y no se cuenta dos veces. */
+function precisarMedio(items){
+  const directas = new Map(), k = (d, t) => d + "|" + norm(t);
+  items.forEach(x => { const d = dominio(x.url); if (x.via !== "google_news" && x.titulo && (EDICIONES.get(d) || []).length > 1) directas.set(k(d, x.titulo), x.m); });
+  if (!directas.size) return items;
+  return items.map(x => { const m = x.via === "google_news" && directas.get(k(dominio(x.fuenteUrl), x.titulo)); return m ? {...x, m, fuente: undefined} : x; });
+}
 
 /* Google News. Medido el 17-nov-2026: con varias consultas a la vez responde 429 (demasiadas solicitudes) y esa lectura se perdía;
    además entrega como máximo 100 notas por consulta (Valparaíso en 14 días tiene más de 250).
@@ -420,7 +440,7 @@ export function candidatasPorNombre(variantes, items, desde, ahora = Date.now(),
   const rx = xs => new RegExp(`(^|[^a-z])(${xs.map(v => norm(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})([^a-z]|$)`);
   const re = rx(variantes), reOrg = inst && inst.organo.length ? rx(inst.organo) : null, reTer = inst && inst.territorio.length ? rx(inst.territorio) : null;
   const vistos = new Set(), out = [];
-  for (const x of items) {
+  for (const x of precisarMedio(items)) {
     if (!Number.isFinite(x.fecha) || x.fecha < desde || x.fecha > ahora + 36e5) continue;
     const t = norm(x.titulo + " " + x.desc);
     const sobre = re.test(t) ? "p" : x.q === "nombre" ? "pc"
@@ -438,7 +458,7 @@ export function candidatasDe(comuna, items, desde, ahora = Date.now()){
   const claves = COMUNAS[comuna] || [norm(comuna)], re = new RegExp(`(^|[^a-z])(${claves.join("|")})([^a-z]|$)`);
   const quitar = QUITAR_DE(comuna), menciona = t => re.test(t) && !EXCLUIR.some(w => t.includes(w)) && pasaRegla(comuna, t);
   const vistos = new Set(), out = [];
-  for (const x of items) {
+  for (const x of precisarMedio(items)) {
     if (!Number.isFinite(x.fecha) || x.fecha < desde || x.fecha > ahora + 36e5) continue;
     const t = quitar.reduce((s, q) => s.split(q).join(" "), norm(x.titulo + " " + x.desc)), local = x.m.ambito === "local" && (x.m.comuna || "").split(";").map(norm).includes(norm(comuna));
     // Lo que Google News halló buscando la comuna la nombra en el cuerpo aunque el titular no lo haga (un 30% en Viña del Mar).
