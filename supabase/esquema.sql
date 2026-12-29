@@ -724,3 +724,30 @@ create policy aprobaciones_leer on aprobaciones for select to authenticated usin
 drop policy if exists aprobaciones_crear on aprobaciones;
 create policy aprobaciones_crear on aprobaciones for insert to authenticated
   with check (municipio_id = mi_municipio() and puedo_editar() and estado = 'pendiente' and resuelto is null and revisor is null);
+
+-- Cupo diario por persona de las funciones con costo (IA, voz y lecturas a pedido; ver api/_acceso.js). La clave es el id de la cuenta o un
+-- resumen del correo de la prueba, nunca el correo. Los registros se borran a los 35 días. Solo la usa el servidor.
+create table if not exists consumo_diario (
+  clave text not null,
+  dia   date not null,
+  n     int  not null default 0,
+  primary key (clave, dia)
+);
+create index if not exists consumo_diario_dia on consumo_diario (dia);
+alter table consumo_diario enable row level security;
+revoke all on consumo_diario from anon, authenticated;
+create or replace function usar_cupo(p_clave text, p_tope int) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare hoy date := (now() at time zone 'America/Santiago')::date;
+begin
+  delete from consumo_diario where dia < hoy - 35;
+  insert into consumo_diario as c (clave, dia, n) values (left(p_clave, 120), hoy, 1)
+  on conflict (clave, dia) do update set n = c.n + 1 where c.n < p_tope;
+  return found;
+end $$;
+revoke all on function usar_cupo(text, int) from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then execute 'revoke all on function usar_cupo(text, int) from anon'; end if;
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then execute 'revoke all on function usar_cupo(text, int) from authenticated'; end if;
+  if exists (select 1 from pg_roles where rolname = 'service_role') then execute 'grant execute on function usar_cupo(text, int) to service_role'; end if;
+end $$;

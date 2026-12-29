@@ -10,6 +10,7 @@
 // Resend: con el remitente de pruebas solo llegan correos a la cuenta dueña), CONTACTO_DESTINO, PRUEBA_HORAS (por defecto 168, es decir, 7 días).
 import { randomInt, randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { sb, json } from "./_servidor.js";
+import { SIN_LIMITE, crearPase } from "./_acceso.js";
 
 const ROLES = {municipio: "Alcaldía o municipio", concejal: "Concejal o concejala", diputado: "Diputado o diputada", senador: "Senador o senadora",
   core: "Consejero o consejera regional", gobernador: "Gobernador o gobernadora regional", delegado: "Delegado o delegada presidencial"};
@@ -21,7 +22,7 @@ const resumen = (correo, codigo, sal) => createHash("sha256").update(`${sal}:${c
 // Correos de demostración comercial (PRUEBA_SIN_LIMITE, separados por coma): sin vencimiento, sin tope de envíos por correo,
 // sin aviso interno al validar, fuera de la limpieza automática y sin código: entran directo y el dueño del correo recibe
 // un aviso cada vez que se usa, para detectar si alguien más lo escribió.
-const SIN_LIMITE = (process.env.PRUEBA_SIN_LIMITE || "avillalobos@altkimia.com").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+// La lista (SIN_LIMITE) está en _acceso.js.
 const sinLimite = correo => SIN_LIMITE.includes(String(correo || "").toLowerCase());
 const fueraLimpieza = SIN_LIMITE.length ? `&correo=not.in.(${SIN_LIMITE.map(c => encodeURIComponent(`"${c}"`)).join(",")})` : "";
 const horas = () => Math.max(1, Math.min(24 * 30, parseInt(process.env.PRUEBA_HORAS, 10) || 168));
@@ -86,7 +87,7 @@ async function solicitar(d){
     await correo(p.correo, "Se usó tu acceso de demostración de PregonIA", `<div style="font:14px/1.5 Arial,sans-serif;color:#141414"><p style="margin:0 0 8px">Se abrió la demostración comercial con tu correo, sin código:</p>
       <p style="margin:0">${esc(ROLES[p.rol] || p.rol)} · ${esc(p.territorio)}<br>${new Date().toLocaleString("es-CL", {timeZone: "America/Santiago"})}</p>
       <p style="margin:10px 0 0;color:#555">Si no fuiste tú, avísanos a soporte@altkimia.cl para quitar este acceso.</p></div>`).catch(() => {});
-    return json({ok: true, prueba: {nombre: p.nombre, correo: p.correo, rol: p.rol, territorio: p.territorio, hasta: "2099-12-31T23:59:59.000Z", ilimitada: true}});
+    return json({ok: true, prueba: {nombre: p.nombre, correo: p.correo, rol: p.rol, territorio: p.territorio, hasta: "2099-12-31T23:59:59.000Z", ilimitada: true, pase: crearPase(p.correo, "2099-12-31T23:59:59.000Z", true)}});
   }
   const codigo = String(randomInt(0, 1000000)).padStart(6, "0"), sal = randomBytes(8).toString("hex");
   const [fila] = await sb("pruebas?select=id", {method: "POST", prefer: "return=representation", body: {...p,
@@ -137,7 +138,7 @@ async function verificar(d){
   const destino = process.env.CONTACTO_DESTINO || "soporte@altkimia.cl";
   if (!demo) await correo(destino, `Prueba gratis activada · ${f.nombre}`, `<div style="font:14px/1.5 Arial,sans-serif;color:#141414"><p style="font-weight:700;margin:0 0 10px">Nueva prueba gratis con correo verificado</p>
     <p style="margin:0">${esc(f.nombre)} · ${esc(f.correo)}<br>${esc(ROLES[f.rol] || f.rol)} · ${esc(f.territorio)}<br>Vigente hasta ${new Date(hasta()).toLocaleString("es-CL", {timeZone: "America/Santiago", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"})}<br>${f.acepta_contacto ? "Acepta recibir información comercial." : "<b>No aceptó información comercial</b>: contáctalo solo por la prueba."}</p></div>`, {reply_to: f.correo}).catch(() => {});
-  return json({ok: true, prueba: prueba()});
+  return json({ok: true, prueba: {...prueba(), pase: crearPase(f.correo, hasta(), demo)}});
 }
 
 export async function pruebaPOST(req){

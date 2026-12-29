@@ -107,7 +107,7 @@ const VOZ_CACHE = new Map(), GUION_CACHE = new Map();
 async function vozGrabar(texto, ac, signal){
   let buf = VOZ_CACHE.get(texto); delete VOZ_CACHE.sinCredito;
   if (!buf) {
-    const r = await fetch("/api/voz", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({texto}), signal});
+    const r = await fetch("/api/voz", {method: "POST", headers: {"content-type": "application/json", ...await cabecerasAcceso()}, body: JSON.stringify({texto}), signal});
     if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch(e) {} throw {code: r.status === 429 ? "rate_limited" : "voz", message: m || "El servicio de voz no respondió"}; }
     if (r.headers.get("x-voz") === "estandar") VOZ_CACHE.estandar = true;  // la cuenta de ElevenLabs no permite la voz chilena
     buf = await r.arrayBuffer(); if (VOZ_CACHE.size > 60) VOZ_CACHE.clear(); VOZ_CACHE.set(texto, buf);

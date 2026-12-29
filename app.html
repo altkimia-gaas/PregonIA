@@ -3926,9 +3926,15 @@ function entIr(n){ ENT.paso = Math.max(1, Math.min(4, n)); if (ENT.paso <= 2) EN
    código de 6 dígitos generado al azar en el servidor (/api/contacto?prueba); al validarlo se abre la prueba en este navegador hasta la
    fecha que devuelve el servidor y la entrada parte con el cargo y el territorio ya elegidos. Con sesión de cliente no se pide. */
 const PRUEBA_KEY = "pregonia-prueba";
-const pruebaGuardada = () => { try { return JSON.parse(localStorage.getItem(PRUEBA_KEY) || "null"); } catch(e) { return null; } };
+/* Las pruebas activadas antes del pase firmado no lo traen: se pide validar el correo otra vez y la prueba sigue hasta su misma fecha. */
+const pruebaGuardada = () => { try { const p = JSON.parse(localStorage.getItem(PRUEBA_KEY) || "null"); return p && (p.pase || Date.parse(p.hasta) <= Date.now()) ? p : null; } catch(e) { return null; } };
 const pruebaVigente = () => { const p = pruebaGuardada(); return p && Date.parse(p.hasta) > Date.now() ? p : null; };
 const pruebaOk = () => !!pruebaVigente() || (typeof PILOTO !== "undefined" && !!PILOTO && !!PILOTO.activo);
+/* Cabeceras que acreditan a la persona ante /api/ia y /api/voz: su sesión de cliente o el pase de la prueba gratis. */
+async function cabecerasAcceso(){
+  if (typeof PILOTO !== "undefined" && PILOTO && PILOTO.activo && PILOTO.sb) { const {data} = await PILOTO.sb.auth.getSession(); if (data && data.session) return {authorization: "Bearer " + data.session.access_token}; }
+  const p = pruebaVigente(); return p ? {"x-pase": p.pase} : {};
+}
 const INS = {etapa: "datos", nombre: "", correo: "", reg: REGION_DEFECTO, rol: "", terr: "", id: 0, minutos: 15, enPortada: false, ocupado: false};
 function insTerritorios(rol){
   if (!rol) return {lbl: "Territorio", ops: []};
@@ -5974,9 +5980,10 @@ async function iaServidor(){
   try { const r = await fetch("/api/ia", {cache: "no-store"}); if (!r.ok) return null; const j = await r.json(); if (!j.ok) return null; } catch(e) { return null; }
   return Object.assign(async function(input, opts = {}){
     let r;
-    try { r = await fetch("/api/ia", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({prompt: String(input), tier: opts.modelTier === "quick" ? "quick" : "default", images: opts.images && opts.images.length ? await Promise.all(opts.images.slice(0, 2).map(aBase64)) : undefined}), signal: opts.signal}); }
+    try { r = await fetch("/api/ia", {method: "POST", headers: {"content-type": "application/json", ...await cabecerasAcceso()}, body: JSON.stringify({prompt: String(input), tier: opts.modelTier === "quick" ? "quick" : "default", images: opts.images && opts.images.length ? await Promise.all(opts.images.slice(0, 2).map(aBase64)) : undefined}), signal: opts.signal}); }
     catch(err) { throw {code: err && err.name === "AbortError" ? "cancelled" : "network", message: String(err)}; }
     if (r.status === 429) throw {code: "rate_limited"};
+    if (r.status === 401) toast("Tu acceso venció. Vuelve a ingresar o valida de nuevo tu correo para usar la IA.");
     if (!r.ok || !r.body) throw {code: "error", message: await r.text().catch(() => "")};
     const lector = r.body.getReader(), dec = new TextDecoder(); let text = "";
     try { for (;;) { const {done, value} = await lector.read(); if (done) break; const delta = dec.decode(value, {stream: true}); text += delta; if (opts.onText) opts.onText({text, delta}); } }
@@ -6364,7 +6371,7 @@ async function cargarReales(force, silencioso){
   if (guardada) { aplicarReales(guardada, org, pa); MODO.actualizando = true; dibujar(); }  // edición al instante; la lectura nueva llega sola
   else { MODO.cargando = true; MODO.inicio = Date.now(); dibujar(); }
   try {
-    const r = await fetch("/api/noticias?" + q + "&dias=" + DIAS_REALES + redesParam()); if (!r.ok) throw new Error("HTTP " + r.status);
+    const r = await fetch("/api/noticias?" + q + "&dias=" + DIAS_REALES + redesParam(), {headers: await cabecerasAcceso()}); if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json(); if (PILOTO && PILOTO.activo) { MODO.cargando = MODO.actualizando = false; render(); return; } if (org !== S.org) { MODO.cargando = MODO.actualizando = false; return cargarReales(); }
     guardarLectura(q, j);
     const nuevas = aplicarReales(j, org, pa);
@@ -6596,7 +6603,7 @@ mostrarPortada(!/[?&](sin-portada|ingresar)\b/.test(location.search) || !pruebaV
    /version.json; si hay una versión publicada más nueva, se recarga al volver a ella, o en cuanto no haya nada a medio
    escribir ni un diálogo abierto. La versión la pone scripts/build.py (resumen del archivo publicado). */
 (() => {
-  const V = "c4ac2931d26a", K = "app";
+  const V = "dcb84e408250", K = "app";
   if (/^__/.test(V) || !/^https?:$/.test(location.protocol)) return;
   let nueva = false;
   const ocupado = () => { const a = document.activeElement;
@@ -8037,7 +8044,7 @@ const VOZ_CACHE = new Map(), GUION_CACHE = new Map();
 async function vozGrabar(texto, ac, signal){
   let buf = VOZ_CACHE.get(texto); delete VOZ_CACHE.sinCredito;
   if (!buf) {
-    const r = await fetch("/api/voz", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({texto}), signal});
+    const r = await fetch("/api/voz", {method: "POST", headers: {"content-type": "application/json", ...await cabecerasAcceso()}, body: JSON.stringify({texto}), signal});
     if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch(e) {} throw {code: r.status === 429 ? "rate_limited" : "voz", message: m || "El servicio de voz no respondió"}; }
     if (r.headers.get("x-voz") === "estandar") VOZ_CACHE.estandar = true;  // la cuenta de ElevenLabs no permite la voz chilena
     buf = await r.arrayBuffer(); if (VOZ_CACHE.size > 60) VOZ_CACHE.clear(); VOZ_CACHE.set(texto, buf);

@@ -68,6 +68,7 @@ Configuración en Vercel (Settings › Environment Variables), luego Redeploy:
 - `ANTHROPIC_MODEL` (opcional): fuerza un modelo; por defecto Claude Sonnet 5.5 para redactar y Claude Haiku 5.5 para la ayuda.
 - `ALLOWED_ORIGINS` (opcional): otros dominios autorizados, separados por coma (por ejemplo, un dominio propio).
 - `IA_LIMITE` (opcional): solicitudes por IP cada 10 minutos (por defecto 20).
+- Acceso (`api/_acceso.js`): la IA y la voz exigen sesión de cliente o editor, o una prueba gratis vigente. Cupo diario por persona, opcional: `IA_CUPO_CLIENTE` (200), `IA_CUPO_PRUEBA` (40), `VOZ_CUPO_CLIENTE` (120), `VOZ_CUPO_PRUEBA` (40), `NOTICIAS_CUPO_CLIENTE` y `NOTICIAS_CUPO_PRUEBA` (40; nombres libres y cuentas de redes propias). Requiere correr `supabase/esquema.sql`.
 
 Voz del video resumen (opcional; sin ella el video sale sin narración):
 

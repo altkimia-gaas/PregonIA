@@ -4,6 +4,8 @@
 // ALLOWED_ORIGINS (otros dominios permitidos, separados por coma), VOZ_LIMITE (peticiones por IP cada 10 minutos, por defecto 60).
 // Función de Node con hasta 60 s (vercel.json): la de Edge cortaba las respuestas largas cerca de los 10 s.
 
+import { exigirAcceso } from "./_acceso.js";
+
 const VOZ_POR_DEFECTO = "M1BTnEdXPMEslfxGUtu1"; // Felipe · español de Chile, tono neutro para narración
 // El plan gratuito de ElevenLabs no permite voces de la biblioteca por API (Felipe lo es): en ese caso se usa una voz
 // estándar de ElevenLabs, que sí está en todos los planes. Se cambia con ELEVENLABS_VOICE_FALLBACK.
@@ -44,6 +46,8 @@ async function handler(req) {
   const texto = typeof cuerpo?.texto === "string" ? cuerpo.texto.replace(/\s+/g, " ").trim() : "";
   if (!texto) return json({ error: "Falta el texto" }, 400);
   if (texto.length > MAX_CARACTERES) return json({ error: "El texto es demasiado largo" }, 413);
+
+  const sinAcceso = await exigirAcceso(req, "voz"); if (sinAcceso) return sinAcceso;
 
   const elegida = (process.env.ELEVENLABS_VOICE_ID || VOZ_POR_DEFECTO).trim(), respaldo = (process.env.ELEVENLABS_VOICE_FALLBACK || VOZ_RESPALDO).trim();
   const pedir = voz => fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voz)}?output_format=mp3_44100_128`, {

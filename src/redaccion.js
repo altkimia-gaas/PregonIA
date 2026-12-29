@@ -307,8 +307,12 @@ function componerTexto(c, red, cuerpo){
   return partes.filter(Boolean).join("\n\n") + "\n\n" + cierre;
 }
 function componerAmbos(c){ c.fb = componerTexto(c, "fb"); c.ig = componerTexto(c, "ig"); return c; }
+async function cabecerasAcceso(){
+  if (!RD.sb) return {};
+  const {data: {session}} = await RD.sb.auth.getSession(); return session ? {authorization: "Bearer " + session.access_token} : {};
+}
 async function pedirIA(prompt, signal){
-  const r = await fetch("/api/ia", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({prompt, tier: "default"}), signal});
+  const r = await fetch("/api/ia", {method: "POST", headers: {"content-type": "application/json", ...await cabecerasAcceso()}, body: JSON.stringify({prompt, tier: "default"}), signal});
   if (r.status === 429) throw new Error("La IA recibió demasiadas solicitudes. Intenta en unos minutos.");
   if (!r.ok) throw new Error("La IA no respondió.");
   const txt = await r.text(), j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
@@ -547,7 +551,7 @@ async function grabarVoz(btn){
   try {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
     for (const s of plan.escenas) {
-      const r = await fetch("/api/voz", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({texto: s.txt})});
+      const r = await fetch("/api/voz", {method: "POST", headers: {"content-type": "application/json", ...await cabecerasAcceso()}, body: JSON.stringify({texto: s.txt})});
       if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch(e) {} throw new Error(m || "El servicio de voz no respondió"); }
       if (r.headers.get("x-voz") === "estandar") plan.vozEstandar = true;
       const buf = await r.arrayBuffer(); s.voz = await new Promise((ok, no) => { const q = ac.decodeAudioData(buf, ok, no); if (q && q.then) q.then(ok, no); });
