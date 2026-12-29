@@ -1910,7 +1910,7 @@ async function traerAprob(){
   if (error) { toast("No se pudo consultar. Intenta de nuevo."); return; }
   let nuevas = 0;
   (data || []).forEach(r => { const x = l.find(y => y.t === r.token); if (!x || r.estado === "pendiente" || x.est === r.estado) return; x.est = r.estado;
-    ((c.revis ||= {})[key] ||= []).push({ts: r.resuelto ? Date.parse(r.resuelto) : Date.now(), rol: r.revisor + " (por enlace)", ok: r.estado === "aprobado", nota: (r.comentario || "").slice(0, 200), h: r.h}); nuevas++; });
+    ((c.revis ||= {})[key] ||= []).push({ts: r.resuelto ? Date.parse(r.resuelto) : Date.now(), rol: r.revisor + " (por enlace, nombre declarado)", ok: r.estado === "aprobado", nota: (r.comentario || "").slice(0, 200), h: r.h}); nuevas++; });
   save(); const txt = ($("#kOut")?.value || "").trim(), box = $("#kRev"); if (box) box.innerHTML = revisHtml(key, txt);
   const d = $("#kRevD"); if (d && c.revis && c.revis[key]) { d.open = true; d.querySelector("summary").textContent = "Revisión interna (" + c.revis[key].length + ")"; }
   toast(nuevas ? (nuevas === 1 ? "Llegó 1 respuesta." : "Llegaron " + nuevas + " respuestas.") : "Sin respuestas nuevas todavía.");

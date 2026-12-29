@@ -724,7 +724,8 @@ create table if not exists aprobaciones (
 create index if not exists aprobaciones_muni on aprobaciones (municipio_id, creado desc);
 alter table aprobaciones enable row level security;
 drop policy if exists aprobaciones_leer on aprobaciones;
-create policy aprobaciones_leer on aprobaciones for select to authenticated using (municipio_id = mi_municipio());
+-- El código del enlace permite responder: lo ve solo quien puede editar, no los perfiles de solo lectura.
+create policy aprobaciones_leer on aprobaciones for select to authenticated using (municipio_id = mi_municipio() and puedo_editar());
 drop policy if exists aprobaciones_crear on aprobaciones;
 create policy aprobaciones_crear on aprobaciones for insert to authenticated
   with check (municipio_id = mi_municipio() and puedo_editar() and estado = 'pendiente' and resuelto is null and revisor is null);

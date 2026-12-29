@@ -28,11 +28,12 @@ const fueraLimpieza = SIN_LIMITE.length ? `&correo=not.in.(${SIN_LIMITE.map(c =>
 const horas = () => Math.max(1, Math.min(24 * 30, parseInt(process.env.PRUEBA_HORAS, 10) || 168));
 // Pruebas extendidas (colaboradores que prueban el servicio): correo y fecha de término. Siguen el flujo normal, con código al
 // correo, pero la prueba dura hasta esa fecha en vez de PRUEBA_HORAS. PRUEBA_EXTENDIDA (correo=AAAA-MM-DD, separados por coma)
-// suma o reemplaza las de esta lista.
+// suma a las de esta lista, que guarda el resumen SHA-256 del correo y no el correo (el repositorio puede ser público).
+const huella = c => createHash("sha256").update(String(c || "").trim().toLowerCase()).digest("hex");
 const EXTENDIDAS = Object.assign({
-  "gigliavaccani@gmail.com": "2027-02-21"  // Giglia Vaccani: 90 días desde el 23 nov 2026, para probar, reportar errores y proponer mejoras
-}, Object.fromEntries((process.env.PRUEBA_EXTENDIDA || "").split(",").map(x => x.split("=").map(y => y.trim())).filter(([c, f]) => c && /^\d{4}-\d{2}-\d{2}$/.test(f || "")).map(([c, f]) => [c.toLowerCase(), f])));
-const finExtendida = correo => { const f = EXTENDIDAS[String(correo || "").toLowerCase()]; return f ? Date.parse(f + "T23:59:59-03:00") : 0; };
+  "cac67224f40484626276edc848a8acfc251a85ef5794c73569a80a95155ef7e8": "2027-02-21"  // 90 días desde el 23 nov 2026, para probar, reportar errores y proponer mejoras
+}, Object.fromEntries((process.env.PRUEBA_EXTENDIDA || "").split(",").map(x => x.split("=").map(y => y.trim())).filter(([c, f]) => c && /^\d{4}-\d{2}-\d{2}$/.test(f || "")).map(([c, f]) => [huella(c), f])));
+const finExtendida = correo => { const f = EXTENDIDAS[huella(correo)]; return f ? Date.parse(f + "T23:59:59-03:00") : 0; };
 
 function excedido(ip){
   const ahora = Date.now(), lista = (visitas.get(ip) || []).filter(t => ahora - t < VENTANA_MS);
