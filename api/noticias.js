@@ -7,6 +7,7 @@ import { AUTORIDADES, PROVINCIAS, REGIONES, regionDeComuna, cargoDe, zonaDe, var
 import { limpio, consulta, sujeto, fichaIA, institucion, leerSujeto, regionDeAut } from "./_sujetos.js";
 import { CATALOGO } from "./_catalogo.js";
 import { leerRedes, usuarioDe, cuentasCatalogo } from "./_redes.js";
+import { exigirAcceso } from "./_acceso.js";
 
 /* Cuentas de Facebook e Instagram: las del catálogo fijo más las que la persona inscribió en su navegador (parámetro redes,
    JSON [[id, red, usuario, ámbito, comuna, nombre], …], ids 9000 a 9999). En el piloto las inscritas viven en la base. */
@@ -115,6 +116,9 @@ export async function GET(req){
       items: r.items.slice(0, 60).map(x => ({fuente: x.m.nombre, fecha: new Date(x.fecha).toISOString(), titulo: x.titulo}))}, 200, {"cache-control": "public, max-age=0, s-maxage=600"});
   }
   if (u.searchParams.has("pulso")) return pulso(u, req);
+  // Las comunas y la nómina son un conjunto fijo que se sirve desde la caché. Un nombre libre o cuentas de redes propias generan una lectura
+  // nueva por cada consulta: solo con sesión o prueba vigente.
+  if (u.searchParams.has("nombre") || u.searchParams.has("redes")) { const sinAcceso = await exigirAcceso(req, "noticias"); if (sinAcceso) return sinAcceso; }
   if (u.searchParams.has("autoridad") || u.searchParams.has("rol")) return deAutoridad(u, req);
   const comuna = u.searchParams.get("comuna") || "Casablanca";
   if (!COMUNAS[comuna] || !regionAbierta(regionDeComuna(comuna), req)) return json({ error: "Comuna no disponible" }, 400);

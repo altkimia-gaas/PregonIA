@@ -1789,9 +1789,10 @@ async function iaServidor(){
   try { const r = await fetch("/api/ia", {cache: "no-store"}); if (!r.ok) return null; const j = await r.json(); if (!j.ok) return null; } catch(e) { return null; }
   return Object.assign(async function(input, opts = {}){
     let r;
-    try { r = await fetch("/api/ia", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({prompt: String(input), tier: opts.modelTier === "quick" ? "quick" : "default", images: opts.images && opts.images.length ? await Promise.all(opts.images.slice(0, 2).map(aBase64)) : undefined}), signal: opts.signal}); }
+    try { r = await fetch("/api/ia", {method: "POST", headers: {"content-type": "application/json", ...await cabecerasAcceso()}, body: JSON.stringify({prompt: String(input), tier: opts.modelTier === "quick" ? "quick" : "default", images: opts.images && opts.images.length ? await Promise.all(opts.images.slice(0, 2).map(aBase64)) : undefined}), signal: opts.signal}); }
     catch(err) { throw {code: err && err.name === "AbortError" ? "cancelled" : "network", message: String(err)}; }
     if (r.status === 429) throw {code: "rate_limited"};
+    if (r.status === 401) toast("Tu acceso venció. Vuelve a ingresar o valida de nuevo tu correo para usar la IA.");
     if (!r.ok || !r.body) throw {code: "error", message: await r.text().catch(() => "")};
     const lector = r.body.getReader(), dec = new TextDecoder(); let text = "";
     try { for (;;) { const {done, value} = await lector.read(); if (done) break; const delta = dec.decode(value, {stream: true}); text += delta; if (opts.onText) opts.onText({text, delta}); } }
@@ -2179,7 +2180,7 @@ async function cargarReales(force, silencioso){
   if (guardada) { aplicarReales(guardada, org, pa); MODO.actualizando = true; dibujar(); }  // edición al instante; la lectura nueva llega sola
   else { MODO.cargando = true; MODO.inicio = Date.now(); dibujar(); }
   try {
-    const r = await fetch("/api/noticias?" + q + "&dias=" + DIAS_REALES + redesParam()); if (!r.ok) throw new Error("HTTP " + r.status);
+    const r = await fetch("/api/noticias?" + q + "&dias=" + DIAS_REALES + redesParam(), {headers: await cabecerasAcceso()}); if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json(); if (PILOTO && PILOTO.activo) { MODO.cargando = MODO.actualizando = false; render(); return; } if (org !== S.org) { MODO.cargando = MODO.actualizando = false; return cargarReales(); }
     guardarLectura(q, j);
     const nuevas = aplicarReales(j, org, pa);

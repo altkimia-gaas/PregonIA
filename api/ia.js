@@ -4,6 +4,8 @@
 // IA_LIMITE (peticiones por IP cada 10 minutos, por defecto 20).
 // Función de Node con hasta 60 s (vercel.json): la de Edge cortaba las respuestas largas cerca de los 10 s.
 
+import { exigirAcceso } from "./_acceso.js";
+
 const MODELOS = { quick: "claude-haiku-5-5", default: "claude-sonnet-5-5" };
 const VENTANA_MS = 10 * 60 * 1000;
 const MAX_CARACTERES = 24000; // Redacción envía el texto completo de la nota original
@@ -51,6 +53,7 @@ async function handler(req) {
   const texto = typeof cuerpo?.prompt === "string" ? cuerpo.prompt.trim() : "";
   if (!texto) return json({ error: "Falta el texto de la solicitud" }, 400);
   if (texto.length > MAX_CARACTERES) return json({ error: "La solicitud es demasiado larga" }, 413);
+  const sinAcceso = await exigirAcceso(req, "ia"); if (sinAcceso) return sinAcceso;
   const modelo = process.env.ANTHROPIC_MODEL || (cuerpo.tier === "quick" ? MODELOS.quick : MODELOS.default);
   // Capturas de pantalla (captura asistida): hasta 2 imágenes livianas, ya achicadas en el navegador.
   const imagenes = Array.isArray(cuerpo.images) ? cuerpo.images.slice(0, 2) : [];

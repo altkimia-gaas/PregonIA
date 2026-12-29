@@ -267,9 +267,15 @@ function entIr(n){ ENT.paso = Math.max(1, Math.min(4, n)); if (ENT.paso <= 2) EN
    código de 6 dígitos generado al azar en el servidor (/api/contacto?prueba); al validarlo se abre la prueba en este navegador hasta la
    fecha que devuelve el servidor y la entrada parte con el cargo y el territorio ya elegidos. Con sesión de cliente no se pide. */
 const PRUEBA_KEY = "pregonia-prueba";
-const pruebaGuardada = () => { try { return JSON.parse(localStorage.getItem(PRUEBA_KEY) || "null"); } catch(e) { return null; } };
+/* Las pruebas activadas antes del pase firmado no lo traen: se pide validar el correo otra vez y la prueba sigue hasta su misma fecha. */
+const pruebaGuardada = () => { try { const p = JSON.parse(localStorage.getItem(PRUEBA_KEY) || "null"); return p && (p.pase || Date.parse(p.hasta) <= Date.now()) ? p : null; } catch(e) { return null; } };
 const pruebaVigente = () => { const p = pruebaGuardada(); return p && Date.parse(p.hasta) > Date.now() ? p : null; };
 const pruebaOk = () => !!pruebaVigente() || (typeof PILOTO !== "undefined" && !!PILOTO && !!PILOTO.activo);
+/* Cabeceras que acreditan a la persona ante /api/ia y /api/voz: su sesión de cliente o el pase de la prueba gratis. */
+async function cabecerasAcceso(){
+  if (typeof PILOTO !== "undefined" && PILOTO && PILOTO.activo && PILOTO.sb) { const {data} = await PILOTO.sb.auth.getSession(); if (data && data.session) return {authorization: "Bearer " + data.session.access_token}; }
+  const p = pruebaVigente(); return p ? {"x-pase": p.pase} : {};
+}
 const INS = {etapa: "datos", nombre: "", correo: "", reg: REGION_DEFECTO, rol: "", terr: "", id: 0, minutos: 15, enPortada: false, ocupado: false};
 function insTerritorios(rol){
   if (!rol) return {lbl: "Territorio", ops: []};
