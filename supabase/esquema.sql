@@ -217,6 +217,9 @@ drop policy if exists municipios_leer on municipios;
 create policy municipios_leer on municipios for select to authenticated using (id = mi_municipio());
 drop policy if exists municipios_config on municipios;
 create policy municipios_config on municipios for update to authenticated using (id = mi_municipio() and puedo_editar()) with check (id = mi_municipio());
+-- La aplicación solo escribe config y actualizado.
+revoke update on municipios from anon, authenticated;
+grant update (config, actualizado) on municipios to authenticated;
 
 drop policy if exists perfiles_leer on perfiles;
 create policy perfiles_leer on perfiles for select to authenticated using (municipio_id = mi_municipio());
@@ -650,7 +653,8 @@ create table if not exists plataforma_admins (user_id uuid primary key reference
 alter table plataforma_admins enable row level security;
 revoke all on plataforma_admins from anon, authenticated;
 -- Cuenta inicial: la única administración existente al crear el panel (Casablanca).
-insert into plataforma_admins (user_id) select id from perfiles where rol = 'admin' on conflict do nothing;
+-- Solo si la lista está vacía (primera instalación).
+insert into plataforma_admins (user_id) select id from perfiles where rol = 'admin' and not exists (select 1 from plataforma_admins) on conflict do nothing;
 
 create or replace function consumo_plataforma(dias int default 14)
 returns jsonb
