@@ -122,7 +122,8 @@ async function verificar(d){
   const hasta = () => demo ? "2099-12-31T23:59:59.000Z" : ext ? new Date(ext).toISOString() : new Date((inicio || Date.now()) + horas() * 36e5).toISOString();
   const prueba = () => ({nombre: f.nombre, correo: f.correo, rol: f.rol, territorio: f.territorio, hasta: hasta(), ...(demo ? {ilimitada: true} : ext ? {extendida: true} : {})});
   if (ext && ext < Date.now()) return json({error: "El acceso de prueba de este correo ya terminó. Escríbenos a soporte@altkimia.cl."}, 403);
-  if (f.verificado_en) return json({ok: true, prueba: prueba()});
+  // Cada código sirve una sola vez.
+  if (f.verificado_en) return json({error: "Este código ya se usó. Pide uno nuevo."}, 410);
   if (f.intentos >= MAX_INTENTOS) return json({error: "Superaste los intentos. Pide un código nuevo."}, 429);
   if (new Date(f.expira).getTime() < Date.now()) return json({error: "El código venció. Pide uno nuevo."}, 410);
   const [sal, guardado] = String(f.codigo_hash).split(":"), calc = resumen(f.correo, codigo, sal);
